@@ -172,3 +172,5 @@ dialog::backdrop{background:#0008}
 .qr{background:#fff;padding:12px;border-radius:12px;width:200px;height:200px}
 .linkbtn{background:none;border:0;color:var(--hot);font-weight:600;padding:8px 0;min-height:44px;text-align:left}
 .loading{color:var(--mute);padding:24px 0}
+.demo{background:#ffe14d;color:#241534;font-size:14px;padding:8px 0;text-align:center}
+@media(max-width:760px){.hero{background:linear-gradient(180deg,var(--band2) 0 calc(100% - 18px),var(--bg) calc(100% - 18px))}}

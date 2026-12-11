@@ -4,6 +4,25 @@ const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, w
 let deals = [], settings = { site: 'Codigazo', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 let cat = 'all';
 
+// Sin Supabase conectado, la página muestra estas promociones de ejemplo para ver el diseño.
+const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const DEMO = [
+  { id: 'd1', title: 'Audífonos inalámbricos con cancelación de ruido', link: 'https://www.amazon.com/', code: 'SONIDO15', price_was: 89.99, price_now: 54.99, category: 'tec', expires_on: day(2), description: 'Hasta 30 horas de batería.', image_url: '', published_at: '6' },
+  { id: 'd2', title: 'Cafetera de goteo programable 12 tazas', link: 'https://www.amazon.com/', code: '', price_was: 59.99, price_now: 39.99, category: 'hogar', expires_on: day(9), description: '', image_url: '', published_at: '5' },
+  { id: 'd3', title: 'Set de mancuernas ajustables 2 a 10 kg', link: 'https://www.amazon.com/', code: 'FIT20', price_was: 120, price_now: 96, category: 'dep', expires_on: null, description: 'Aplica el código al pagar.', image_url: '', published_at: '4' },
+  { id: 'd4', title: 'Bloques de construcción 500 piezas', link: 'https://www.amazon.com/', code: '', price_was: 34.99, price_now: 24.49, category: 'jug', expires_on: day(1), description: '', image_url: '', published_at: '3' },
+  { id: 'd5', title: 'Kit de cuidado facial con sérum y crema', link: 'https://www.amazon.com/', code: 'PIEL10', price_was: 42, price_now: 29.9, category: 'belleza', expires_on: day(14), description: '', image_url: '', published_at: '2' },
+  { id: 'd6', title: 'Chaqueta impermeable unisex', link: 'https://www.amazon.com/', code: '', price_was: 75, price_now: 45, category: 'moda', expires_on: null, description: 'Varias tallas.', image_url: '', published_at: '1' }
+];
+if (!ready) {
+  deals = DEMO;
+  settings.show_prices = true;
+  const n = document.createElement('div');
+  n.className = 'demo';
+  n.innerHTML = '<div class="wrap">Modo demostración: estas promociones son ejemplos. Conecta Supabase en <b>js/config.js</b> (ver README) para publicar las tuyas.</div>';
+  document.body.prepend(n);
+}
+
 const allCats = [['all', 'Todas']].concat(CATS);
 $('chips').innerHTML = allCats.map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === 'all') + '">' + c[1] + '</button>').join('');
 $('scat').innerHTML = allCats.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('');
@@ -21,7 +40,6 @@ function applySettings() {
 }
 
 function render() {
-  if (!ready) { $('count').textContent = 'Falta configurar la base de datos'; $('grid').innerHTML = '<div class="empty">Abre js/config.js y pega la URL y la clave de tu proyecto de Supabase. La guía está en el README.</div>'; return; }
   const q = $('q').value.trim().toLowerCase();
   const v = deals.filter(d => live(d) && (cat === 'all' || d.category === cat) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category)).toLowerCase().includes(q)));
   const s = $('sort').value;
@@ -70,14 +88,14 @@ $('envbox').addEventListener('submit', async e => {
   e.preventDefault();
   if ($('e-hp').value) return; // trampa para robots
   const d = readForm('e'); if (!d) return;
-  if (!db) { $('e-err').textContent = 'La base de datos aún no está configurada.'; return; }
+  if (!db) { $('e-err').textContent = 'Modo demostración: el envío no se guarda hasta conectar Supabase.'; return; }
   d.submitted_by = $('e-by').value.trim();
   $('e-save').disabled = true;
   const { error } = await db.from('deals').insert(d);
   $('e-save').disabled = false;
   if (error) { $('e-err').textContent = humanError(error); return; }
   const auto = !settings.require_review;
-  $('envbox').innerHTML = '<div class="done"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#0a7d43"/><path d="m17 29 7 7 15-16" stroke="#fff" stroke-width="5" fill="none"/></svg><h2>' + (auto ? '¡Gracias! Tu promoción ya está publicada' : '¡Gracias! Tu promoción está en revisión') + '</h2><p class="meta">' + (auto ? 'Ya aparece en la página.' : 'El equipo la revisará antes de publicarla.') + '</p><div class="acts" style="justify-content:center;margin-top:14px"><button class="btn" type="button" id="again">Enviar otra</button><a class="btn alt" href="/" style="display:flex;align-items:center;text-decoration:none">Ver ofertas</a></div></div>';
+  $('envbox').innerHTML = '<div class="done"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#0a7d43"/><path d="m17 29 7 7 15-16" stroke="#fff" stroke-width="5" fill="none"/></svg><h2>' + (auto ? '¡Gracias! Tu promoción ya está publicada' : '¡Gracias! Tu promoción está en revisión') + '</h2><p class="meta">' + (auto ? 'Ya aparece en la página.' : 'El equipo la revisará antes de publicarla.') + '</p><div class="acts" style="justify-content:center;margin-top:14px"><button class="btn" type="button" id="again">Enviar otra</button><a class="btn alt" href="./" style="display:flex;align-items:center;text-decoration:none">Ver ofertas</a></div></div>';
   if (auto) load();
 });
 $('envbox').addEventListener('click', e => { if (e.target.id === 'again') envForm(); });
