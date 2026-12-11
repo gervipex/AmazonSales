@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codigazo</title>
+<meta name="description" content="Ofertas y códigos de descuento revisados a mano. Copia el código y ve directo a la promoción.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <a class="logo" href="/"><svg width="36" height="36" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 6h14l12 12-12 12L4 16z" fill="#e8293f"/><path d="M4 6h14l12 12-6 6L4 10z" fill="#ff5a6e"/><circle cx="11" cy="12" r="3" fill="#241534"/></svg><span class="site-name">Codigazo</span></a>
+  <div class="search" id="sbox">
+   <select id="scat" aria-label="Categoría"></select>
+   <input id="q" type="search" placeholder="Buscar ofertas" aria-label="Buscar promociones">
+   <span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" stroke="#fff" stroke-width="2.5" fill="none"/><path d="m15 15 6 6" stroke="#fff" stroke-width="2.5"/></svg></span>
+  </div>
+  <nav class="acc" aria-label="Secciones">
+   <a href="#enviar" id="n-env"><small>¿Viste una oferta?</small>Enviar promo</a>
+  </nav>
+ </div>
+ <div class="sub" id="subnav"><div class="wrap chips" id="chips"></div></div>
+</header>
+
+<section class="hero" id="hero">
+ <div class="wrap">
+  <div>
+   <h1 id="hero-h">Ofertas revisadas a mano, con el código listo para copiar</h1>
+   <p>Abre la promoción con un clic. Si tiene código, cópialo y pégalo al pagar.</p>
+  </div>
+  <svg viewBox="0 0 360 200" aria-hidden="true">
+   <ellipse cx="190" cy="186" rx="150" ry="10" fill="#0003"/>
+   <rect x="70" y="60" width="200" height="120" rx="12" fill="#f3eef8"/>
+   <rect x="70" y="60" width="200" height="120" rx="12" fill="none" stroke="#fff" stroke-width="2"/>
+   <path d="M70 100h200" stroke="#d9cfe5" stroke-width="2"/>
+   <rect x="160" y="60" width="22" height="120" fill="#e8293f"/>
+   <path d="M171 60c-30-36-62-20-44 0zM171 60c30-36 62-20 44 0z" fill="#ff5a6e"/>
+   <g transform="rotate(-12 270 70)"><path d="M228 40h70l22 22-22 22h-70z" fill="#ffe14d"/><circle cx="300" cy="62" r="6" fill="#33204a"/><text x="240" y="69" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="20" fill="#241534">-30%</text></g>
+   <rect x="40" y="120" width="70" height="38" rx="8" fill="#fff" stroke="#e8293f" stroke-width="2" stroke-dasharray="6 4"/>
+   <text x="52" y="145" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="15" fill="#241534">CÓDIGO</text>
+  </svg>
+ </div>
+</section>
+
+<main class="wrap">
+ <section id="v-pub" class="lift">
+  <div class="bar">
+   <h2 id="count">Cargando promociones…</h2>
+   <select id="sort" aria-label="Ordenar">
+    <option value="new">Más recientes</option>
+    <option value="off">Mayor descuento</option>
+    <option value="exp">Vencen pronto</option>
+   </select>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="cta"><div><b>¿Encontraste una buena oferta?</b><br><span class="meta">Envíala y, si el equipo la aprueba, aparecerá aquí.</span></div><a class="btn" href="#enviar" style="display:flex;align-items:center;text-decoration:none">Enviar promoción</a></div>
+ </section>
+
+ <section id="v-env" hidden style="padding-top:24px">
+  <div class="two">
+   <div class="panel" id="envbox"><form id="fe" novalidate></form></div>
+   <div class="panel">
+    <h2>Cómo funciona</h2>
+    <ol style="padding-left:20px;margin:12px 0 0;display:grid;gap:8px">
+     <li>Pega el link de la oferta y el código si tiene.</li>
+     <li>El envío queda en revisión: no se publica todavía.</li>
+     <li>El equipo lo revisa y lo aprueba o lo rechaza.</li>
+     <li>Si se aprueba, aparece en la página para todos.</li>
+    </ol>
+   </div>
+  </div>
+ </section>
+</main>
+
+<footer><div class="wrap"><span class="site-name">Codigazo</span> es un sitio independiente que reúne promociones de tiendas en línea y no está afiliado a ninguna tienda. Como afiliado de Amazon, ganamos una comisión por las compras que cumplan los requisitos. Precios, disponibilidad y códigos pueden cambiar: aplica lo que muestre la tienda al momento de comprar.</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/store.js"></script>
+</body>
+</html>

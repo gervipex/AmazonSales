@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+
+<div class="lockpage" id="login">
+ <div class="panel">
+  <div class="lock"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="#ffe14d"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#ffe14d" stroke-width="2.5" fill="none"/></svg></div>
+  <form id="fl" novalidate>
+   <h2 id="ltitle">Entrar al panel</h2>
+   <p class="meta" id="lhelp" style="margin:0"></p>
+   <label data-m="up">Tu nombre<input id="l-name" autocomplete="name" maxlength="40"></label>
+   <label data-m="in up forgot">Correo<input id="l-email" type="email" autocomplete="email" autocapitalize="none"></label>
+   <label data-m="in up recover">Contraseña<input id="l-pass" type="password" autocomplete="current-password"></label>
+   <label data-m="up recover">Repite la contraseña<input id="l-pass2" type="password" autocomplete="new-password"></label>
+   <label data-m="mfa">Código de 6 dígitos de tu app autenticadora<input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
+   <p class="err" id="lerr" role="alert"></p>
+   <button class="btn" type="submit" id="lbtn">Entrar</button>
+   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <button class="linkbtn" type="button" data-to="up" data-m="in forgot">Tengo una invitación: crear cuenta</button>
+    <button class="linkbtn" type="button" data-to="forgot" data-m="in">Olvidé mi contraseña</button>
+    <button class="linkbtn" type="button" data-to="in" data-m="up forgot">Ya tengo cuenta: entrar</button>
+    <button class="linkbtn" type="button" id="l-out" data-m="mfa noaccess">Cerrar sesión</button>
+   </div>
+   <p class="secure">Solo entra el equipo. Las contraseñas las guarda el servidor cifradas y cada acción queda registrada.</p>
+  </form>
+ </div>
+</div>
+
+<div id="app" hidden>
+ <aside class="side">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 6h14l12 12-12 12L4 16z" fill="#e8293f"/><path d="M4 6h14l12 12-6 6L4 10z" fill="#ff5a6e"/><circle cx="11" cy="12" r="3" fill="#151019"/></svg><span class="site-name">Codigazo</span><small>Panel</small></div>
+  <nav id="anav" aria-label="Panel"></nav>
+  <div class="me"><div><b id="me-name"></b><span id="me-role"></span></div><button type="button" id="a-out">Cerrar sesión</button></div>
+ </aside>
+ <section class="content">
+  <div class="topbar"><div><h1 id="a-h">Resumen</h1><p id="a-sub"></p></div><div class="acts"><button class="btn alt" type="button" id="undo" hidden>Deshacer</button><a class="btn view" href="/" target="_blank" rel="noopener">Ver como usuario ↗</a></div></div>
+
+  <div id="s-res" class="sec">
+   <div class="kpis" id="kpis"></div>
+   <div class="cols" style="margin-top:18px">
+    <div class="cardx"><h2>Esperando tu revisión <button class="btn alt" type="button" data-go="rev" style="min-height:38px">Ver todas</button></h2><div class="list" id="res-pend"></div></div>
+    <div style="display:grid;gap:18px">
+     <div class="cardx"><h2>Vencen pronto</h2><ul class="logl" id="res-exp"></ul></div>
+     <div class="cardx"><h2>Actividad reciente</h2><ul class="logl" id="res-log"></ul></div>
+    </div>
+   </div>
+  </div>
+
+  <div id="s-rev" class="sec"><div class="list" id="rev-list"></div></div>
+
+  <div id="s-pro" class="sec">
+   <div class="cardx" style="display:grid;gap:14px">
+    <div class="tools"><input id="pq" type="search" placeholder="Buscar por título o código" aria-label="Buscar"><select id="pst" aria-label="Estado"><option value="all">Todos los estados</option><option value="pub">Publicadas</option><option value="pend">Por revisar</option><option value="rej">Rechazadas</option><option value="exp">Vencidas</option></select></div>
+    <div class="list" id="pro-list"></div>
+   </div>
+  </div>
+
+  <div id="s-new" class="sec"><div class="cardx" style="max-width:640px"><form id="fa" novalidate></form></div></div>
+
+  <div id="s-usr" class="sec">
+   <div class="cols">
+    <div class="cardx"><h2>Equipo</h2><div class="scroll"><table class="ut"><thead><tr><th>Nombre</th><th>Rol</th><th>Último acceso</th><th></th></tr></thead><tbody id="u-body"></tbody></table></div>
+     <h2 style="margin-top:18px">Invitaciones pendientes</h2><ul class="logl" id="inv-list"></ul></div>
+    <div class="cardx"><h2>Invitar a alguien</h2>
+     <form id="fu" novalidate>
+      <label>Nombre<input id="u-name" maxlength="40"></label>
+      <label>Correo<input id="u-email" type="email" autocapitalize="none"></label>
+      <label>Rol<select id="u-role"><option value="admin">Administrador: todo, incluido el equipo</option><option value="editor" selected>Editor: revisa y publica promociones</option></select></label>
+      <p class="err" id="u-err" role="alert"></p>
+      <button class="btn" type="submit">Crear invitación</button>
+      <p class="secure">Después dile que entre a <b id="adm-url"></b>, toque "Tengo una invitación" y cree su cuenta con ese mismo correo.</p>
+     </form>
+    </div>
+   </div>
+  </div>
+
+  <div id="s-act" class="sec"><div class="cardx"><ul class="logl" id="act-log"></ul></div></div>
+
+  <div id="s-me" class="sec">
+   <div class="cols">
+    <form class="cardx" id="fp" novalidate style="display:grid;gap:13px">
+     <h2>Cambiar mi contraseña</h2>
+     <label>Nueva contraseña<input id="p-new" type="password" autocomplete="new-password"></label>
+     <label>Repite la nueva contraseña<input id="p-new2" type="password" autocomplete="new-password"></label>
+     <p class="err" id="p-err" role="alert"></p>
+     <button class="btn" type="submit">Cambiar contraseña</button>
+    </form>
+    <div class="cardx" style="display:grid;gap:12px">
+     <h2>Verificación en dos pasos</h2>
+     <div id="mfa-box"></div>
+    </div>
+   </div>
+  </div>
+
+  <div id="s-cfg" class="sec">
+   <div class="cols">
+    <form class="cardx" id="fc" novalidate style="display:grid;gap:13px">
+     <h2>Página pública</h2>
+     <label>Nombre del sitio<input id="c-site" maxlength="30"></label>
+     <label>Titular de la portada<input id="c-tag" maxlength="90"></label>
+     <label>Tu ID de afiliado de Amazon <small>se agrega solo a los links de Amazon, ej. codigazo-20</small><input id="c-aff" maxlength="40" autocapitalize="none"></label>
+     <label class="sw">Revisar los envíos antes de publicarlos<input type="checkbox" id="c-rev"></label>
+     <label class="sw">Mostrar precios en la tienda<input type="checkbox" id="c-price"></label>
+     <p class="secure" style="margin:0">Amazon Afiliados solo permite mostrar precios que vengan de su API. Deja esta opción apagada mientras los escribas a mano.</p>
+     <button class="btn" type="submit">Guardar ajustes</button>
+    </form>
+    <div class="cardx" style="display:grid;gap:12px">
+     <h2>Respaldo</h2>
+     <p class="meta" style="margin:0">Copia todas las promociones para guardarlas, o pega un respaldo para cargarlo.</p>
+     <div class="acts"><button class="btn alt" type="button" id="b-copy">Copiar respaldo</button></div>
+     <label>Pegar un respaldo<textarea id="b-in" rows="5" placeholder="Pega aquí el texto copiado"></textarea></label>
+     <div class="acts"><button class="btn" type="button" id="b-load">Cargar respaldo</button></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<div class="lockpage" id="setup" hidden><div class="panel"><h2>Falta conectar la base de datos</h2><p>Abre <b>js/config.js</b> y pega la URL y la clave publishable de tu proyecto de Supabase. Los pasos están en el README del repositorio.</p></div></div>
+
+<dialog id="dlg"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px">Rechazar promoción</h2><label>Motivo <small>opcional, para tu registro</small><textarea id="r-why" maxlength="300" placeholder="Ej. el código no funciona"></textarea></label><div class="acts"><button class="btn" value="ok">Rechazar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>
+<dialog id="dlg-del"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="del-t">¿Borrar?</h2><p class="meta" id="del-m" style="margin:0"></p><div class="acts"><button class="btn" value="ok">Sí, continuar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+// Utilidades compartidas por la tienda y el panel.
+(function () {
+  const cfg = window.CODIGAZO_CONFIG || {};
+  const ready = cfg.supabaseUrl && !cfg.supabaseUrl.includes('TU-PROYECTO') && cfg.supabaseKey && !cfg.supabaseKey.includes('TU-CLAVE');
+  const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+
+  const CATS = [['tec', 'Tecnología'], ['hogar', 'Hogar y cocina'], ['moda', 'Moda'], ['belleza', 'Belleza'], ['jug', 'Juguetes'], ['dep', 'Deportes'], ['otros', 'Otros']];
+  const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length - 1])[1];
+  const ICON = {
+    tec: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="30" rx="4" fill="#33204a"/><rect x="14" y="16" width="36" height="22" rx="2" fill="#7fb2ff"/><path d="M4 46h56l-4 6H8z" fill="#33204a"/></svg>',
+    hogar: '<svg viewBox="0 0 64 64"><rect x="16" y="18" width="30" height="36" rx="5" fill="#33204a"/><path d="M46 26h6a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-6" stroke="#33204a" stroke-width="4" fill="none"/><rect x="20" y="26" width="22" height="20" rx="3" fill="#ff9a62"/><path d="M24 6q4 5 0 9M32 6q4 5 0 9" stroke="#b4a9c1" stroke-width="3" fill="none"/></svg>',
+    moda: '<svg viewBox="0 0 64 64"><path d="M22 8 8 18l6 12 6-4v30h24V26l6 4 6-12L42 8c-2 6-6 8-10 8s-8-2-10-8z" fill="#c13dff"/></svg>',
+    belleza: '<svg viewBox="0 0 64 64"><rect x="24" y="26" width="16" height="30" rx="3" fill="#ff3d8b"/><rect x="26" y="12" width="12" height="14" rx="2" fill="#33204a"/></svg>',
+    jug: '<svg viewBox="0 0 64 64"><rect x="8" y="34" width="20" height="20" rx="2" fill="#00a3a3"/><rect x="28" y="34" width="20" height="20" rx="2" fill="#ffb020"/><rect x="18" y="14" width="20" height="20" rx="2" fill="#e8293f"/><circle cx="14" cy="34" r="3" fill="#00a3a3"/><circle cx="34" cy="34" r="3" fill="#ffb020"/></svg>',
+    dep: '<svg viewBox="0 0 64 64"><rect x="4" y="27" width="8" height="10" rx="2" fill="#33204a"/><rect x="52" y="27" width="8" height="10" rx="2" fill="#33204a"/><rect x="12" y="18" width="9" height="28" rx="2" fill="#3d9a00"/><rect x="43" y="18" width="9" height="28" rx="2" fill="#3d9a00"/><rect x="21" y="29" width="22" height="6" fill="#33204a"/></svg>',
+    otros: '<svg viewBox="0 0 64 64"><path d="M8 10h22l26 26-20 20L8 30z" fill="#e8293f"/><circle cx="20" cy="22" r="5" fill="#fff"/></svg>'
+  };
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+  const money = n => n === null || n === undefined || n === '' ? '' : 'US$' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct = d => d.price_was > 0 && d.price_now !== null && d.price_now >= 0 && Number(d.price_now) < Number(d.price_was) ? Math.round((1 - d.price_now / d.price_was) * 100) : 0;
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const daysLeft = e => { if (!e) return null; const [a, b, c] = e.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(a, b - 1, c) - t) / 864e5); };
+  const live = d => daysLeft(d.expires_on) === null || daysLeft(d.expires_on) >= 0;
+  const expTxt = e => {
+    const n = daysLeft(e);
+    if (n === null) return ['Sin fecha de vencimiento', ''];
+    if (n < 0) return ['Vencida', 'soon'];
+    if (n === 0) return ['Vence hoy', 'soon'];
+    if (n === 1) return ['Vence mañana', 'soon'];
+    if (n <= 3) return ['Vence en ' + n + ' días', 'soon'];
+    const [a, b, c] = e.split('-').map(Number);
+    return ['Vence el ' + new Date(a, b - 1, c).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }), ''];
+  };
+  const pic = d => d.image_url && /^https:\/\//.test(d.image_url) ? '<img src="' + esc(d.image_url) + '" alt="" loading="lazy">' : (ICON[d.category] || ICON.otros);
+  // Agrega tu ID de afiliado a los links de Amazon (sin acortar ni ocultar el destino).
+  const withTag = (url, tag) => {
+    try {
+      const u = new URL(url);
+      if (tag && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname)) u.searchParams.set('tag', tag);
+      return u.toString();
+    } catch (e) { return url; }
+  };
+  let tt;
+  const toast = m => { const t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
+  const $ = id => document.getElementById(id);
+
+  // Formulario de promoción, compartido por "Enviar promo" y el panel.
+  const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
+    '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
+    '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
+    '<label>Link de la promoción<input id="' + p + '-link" type="url" required placeholder="https://..."></label>' +
+    '<label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label>' +
+    '<div class="row"><label>Precio antes <small>opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Precio ahora <small>opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal"></label></div>' +
+    '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
+    '<label>Descripción corta <small>opcional</small><textarea id="' + p + '-desc" maxlength="300"></textarea></label>' +
+    (withImage ? '<label>Imagen <small>opcional, JPG o PNG</small><input id="' + p + '-img" type="file" accept="image/*"></label>' : '') + (extra || '') +
+    '<p class="err" id="' + p + '-err" role="alert"></p><div class="acts"><button class="btn" type="submit" id="' + p + '-save">' + btn + '</button><button class="btn alt" type="button" id="' + p + '-cancel" hidden>Cancelar</button></div>';
+
+  const readForm = p => {
+    const err = m => { $(p + '-err').textContent = m; return null; };
+    const title = $(p + '-title').value.trim(), link = $(p + '-link').value.trim();
+    if (title.length < 3) { $(p + '-title').focus(); return err('Escribe el título del producto.'); }
+    if (!/^https?:\/\/\S+\.\S+/i.test(link)) { $(p + '-link').focus(); return err('Pega un link completo que empiece por https://'); }
+    const num = id => $(p + '-' + id).value === '' ? null : Number($(p + '-' + id).value);
+    $(p + '-err').textContent = '';
+    return {
+      title, link,
+      code: $(p + '-code').value.trim().toUpperCase().replace(/\s+/g, ''),
+      price_was: num('was'), price_now: num('now'),
+      category: $(p + '-cat').value,
+      expires_on: $(p + '-exp').value || null,
+      description: $(p + '-desc').value.trim()
+    };
+  };
+  const fillForm = (p, d) => {
+    const map = { title: 'title', link: 'link', code: 'code', was: 'price_was', now: 'price_now', cat: 'category', exp: 'expires_on', desc: 'description' };
+    for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
+    if ($(p + '-img')) $(p + '-img').value = '';
+  };
+  const humanError = e => {
+    const m = (e && (e.message || e.error_description)) || String(e);
+    if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/Email not confirmed/i.test(m)) return 'Primero confirma tu correo con el enlace que te llegó.';
+    if (/User already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Usa "Entrar".';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    if (/Password should/i.test(m)) return 'La contraseña es muy débil: usa al menos 10 caracteres con letras y números.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+    return m;
+  };
+
+  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError };
+})();
