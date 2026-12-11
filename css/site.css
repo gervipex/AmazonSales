@@ -231,3 +231,7 @@ dialog::backdrop{background:#0008}
 .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
 .sh{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:700;text-decoration:none;border:0;color:#fff}
 .sh.wa{background:#1f9d55}.sh.fb{background:#2d5fd3}.sh.xx{background:#151019}.sh.cp{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.inv-share{display:grid;gap:8px;background:light-dark(#e7f6ee,#123222);color:var(--ink)}
+.mini .btn,.inv-share .btn{min-height:40px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
+.btn.wa{background:#1f9d55;color:#fff}
+.logl .mini{margin-top:6px}
