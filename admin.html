@@ -126,7 +126,18 @@
  </section>
 </div>
 
-<div class="lockpage" id="setup" hidden><div class="panel"><h2>Falta conectar la base de datos</h2><p>Abre <b>js/config.js</b> y pega la URL y la clave publishable de tu proyecto de Supabase. Los pasos están en el README del repositorio.</p></div></div>
+<div class="lockpage" id="setup" hidden><div class="panel" style="width:min(560px,100%)">
+ <h2>El panel necesita su base de datos</h2>
+ <p class="meta" style="margin:6px 0 14px">La tienda ya funciona con promociones de ejemplo. Para entrar al panel, guardar promociones de verdad y agregar a tu equipo, conecta Supabase. Es gratis y toma unos 15 minutos.</p>
+ <ol style="padding-left:20px;margin:0;display:grid;gap:10px">
+  <li>Crea una cuenta y un proyecto en <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a>.</li>
+  <li>En el proyecto abre <b>SQL Editor</b>, pega el archivo <b>supabase/schema.sql</b> del repositorio con tu correo en la última línea, y toca <b>Run</b>.</li>
+  <li>En <b>Authentication &gt; URL Configuration</b> pon esta página como dirección permitida: <code id="setup-url"></code></li>
+  <li>En <b>Project Settings &gt; API Keys</b> copia la <b>URL del proyecto</b> y la <b>Publishable key</b>, y pégalas en <b>js/config.js</b>.</li>
+  <li>Vuelve aquí, toca "Tengo una invitación: crear cuenta" y regístrate con tu correo.</li>
+ </ol>
+ <div class="acts" style="margin-top:16px"><a class="btn" href="./" style="display:flex;align-items:center;text-decoration:none">Ver la tienda</a></div>
+</div></div>
 
 <dialog id="dlg"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px">Rechazar promoción</h2><label>Motivo <small>opcional, para tu registro</small><textarea id="r-why" maxlength="300" placeholder="Ej. el código no funciona"></textarea></label><div class="acts"><button class="btn" value="ok">Rechazar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>
 <dialog id="dlg-del"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="del-t">¿Borrar?</h2><p class="meta" id="del-m" style="margin:0"></p><div class="acts"><button class="btn" value="ok">Sí, continuar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>

@@ -7,7 +7,7 @@ const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(
 const ADMIN_URL = location.origin + location.pathname;
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, sec = 'res', undo = null, editing = null, booted = false;
 
-if (!ready) { $('login').hidden = true; $('setup').hidden = false; }
+if (!ready) { $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
 
 /* ---------- Inicio de sesión ---------- */
 let mode = 'in';
