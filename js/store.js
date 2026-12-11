@@ -75,7 +75,7 @@ async function load() {
     db.from('settings').select('site,tagline,require_review,show_prices,affiliate_tag').eq('id', 1).maybeSingle(),
     db.from('deals').select('id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at').eq('status', 'pub').order('published_at', { ascending: false }).limit(500)
   ]);
-  if (s.data) { settings = s.data; applySettings(); }
+  if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
   render();

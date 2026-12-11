@@ -102,6 +102,8 @@ async function loadAll() {
   const [d, a, s, p, i] = await Promise.all(q);
   if (d.error) toast(humanError(d.error));
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
+  if (settings.site === 'Codigazo' && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'Ofertix' }).eq('id', 1); if (!u.error) settings.site = 'Ofertix'; }
+  if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix';
   for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'Ofertix';
   document.title = 'Panel · ' + (settings.site || 'Ofertix');
 }
