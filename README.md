@@ -13,7 +13,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `js/common.js`, `css/site.css` | Piezas compartidas y diseño |
 | `js/config.js` | **Aquí van la URL y la clave publishable de tu Supabase** |
 | `supabase/schema.sql` | Tablas, permisos por rol, registro de actividad e imágenes |
-| `_headers`, `robots.txt` | Seguridad del navegador y que Google no indexe el panel |
+| `_headers`, `robots.txt`, `.nojekyll` | Seguridad del navegador, que Google no indexe el panel y que GitHub Pages publique todo tal cual |
 
 No hay que compilar nada: son archivos estáticos.
 
@@ -51,6 +51,10 @@ La clave publishable es pública por diseño: lo que protege los datos son las r
 5. Para usar tu dominio: **Custom domains > Set up a custom domain**. Después vuelve al paso 2 y actualiza las direcciones en Supabase.
 
 Desde ese momento, cada cambio que se guarde en la rama `main` se publica solo.
+
+**¿Ya la publicaste con GitHub Pages?** También funciona. Tu dirección es `https://gervipex.github.io/AmazonSales/` y el panel queda en `https://gervipex.github.io/AmazonSales/admin`. Usa esas direcciones en el paso 2. Ten en cuenta que GitHub Pages ignora el archivo `_headers`, así que pierdes esas protecciones extra del navegador. Por eso Cloudflare Pages sigue siendo la opción recomendada.
+
+Mientras no conectes Supabase, la tienda funciona en **modo demostración**: muestra promociones de ejemplo y una franja amarilla arriba avisándolo.
 
 ### 5. Crear tu cuenta de dueño
 
