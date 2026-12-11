@@ -1,4 +1,4 @@
-# Codigazo
+# Ofertix
 
 Página de promociones con códigos de descuento. Los visitantes ven las ofertas, copian el código y van a la promoción. También pueden enviar ofertas, que el equipo revisa antes de publicar. El equipo trabaja desde un panel privado en `/admin`, con roles, registro de actividad y verificación en dos pasos.
 
@@ -30,7 +30,7 @@ No hay que compilar nada: son archivos estáticos.
 
 En Supabase, ve a **Authentication**:
 
-1. **URL Configuration**: en *Site URL* pon la dirección de tu página, por ejemplo `https://codigazo.pages.dev` o tu dominio. En *Redirect URLs* agrega `https://TU-DIRECCION/admin`.
+1. **URL Configuration**: en *Site URL* pon la dirección de tu página, por ejemplo `https://ofertix.pages.dev` o tu dominio. En *Redirect URLs* agrega `https://TU-DIRECCION/admin`.
 2. **Sign In / Providers > Email**: deja activo *Confirm email*.
 3. **Multi-Factor**: activa *TOTP (App Authenticator)*.
 4. Opcional: en **Emails > SMTP Settings** conecta un proveedor de correo propio. El correo incluido en Supabase solo envía unos pocos mensajes por hora, que alcanzan para un equipo pequeño.
@@ -47,7 +47,7 @@ La clave publishable es pública por diseño: lo que protege los datos son las r
 1. Entra a [dash.cloudflare.com](https://dash.cloudflare.com) y crea una cuenta gratis.
 2. Ve a **Workers & Pages > Create > Pages > Connect to Git** y elige este repositorio.
 3. En la configuración: *Framework preset* **None**, *Build command* vacío y *Build output directory* `/`.
-4. Toca **Save and Deploy**. En un minuto tendrás una dirección como `https://codigazo.pages.dev`.
+4. Toca **Save and Deploy**. En un minuto tendrás una dirección como `https://ofertix.pages.dev`.
 5. Para usar tu dominio: **Custom domains > Set up a custom domain**. Después vuelve al paso 2 y actualiza las direcciones en Supabase.
 
 Desde ese momento, cada cambio que se guarde en la rama `main` se publica solo.

@@ -1,7 +1,7 @@
 // Tienda pública: muestra las promociones publicadas y recibe envíos de visitantes.
 {
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
-let deals = [], settings = { site: 'Codigazo', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
+let deals = [], settings = { site: 'Ofertix', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 let cat = 'all';
 
 // Sin Supabase conectado, la página muestra estas promociones de ejemplo para ver el diseño.

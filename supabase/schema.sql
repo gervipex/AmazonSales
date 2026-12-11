@@ -1,4 +1,4 @@
--- Codigazo: base de datos en Supabase
+-- Ofertix: base de datos en Supabase
 -- Cópialo completo en Supabase > SQL Editor > New query y pulsa "Run".
 -- Se puede volver a correr: no borra datos.
 --
@@ -9,7 +9,7 @@
 
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
-  site text not null default 'Codigazo',
+  site text not null default 'Ofertix',
   tagline text not null default 'Ofertas revisadas a mano, con el código listo para copiar',
   require_review boolean not null default true,
   show_prices boolean not null default false,
@@ -18,6 +18,8 @@ create table if not exists public.settings (
   updated_at timestamptz not null default now()
 );
 insert into public.settings (id) values (1) on conflict (id) do nothing;
+alter table public.settings alter column site set default 'Ofertix';
+update public.settings set site = 'Ofertix' where id = 1 and site = 'Codigazo';
 
 alter table public.settings add column if not exists owner_email text not null default '';
 

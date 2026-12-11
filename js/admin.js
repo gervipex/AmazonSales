@@ -101,8 +101,8 @@ async function loadAll() {
   const [d, a, s, p, i] = await Promise.all(q);
   if (d.error) toast(humanError(d.error));
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
-  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'Codigazo';
-  document.title = 'Panel · ' + (settings.site || 'Codigazo');
+  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'Ofertix';
+  document.title = 'Panel · ' + (settings.site || 'Ofertix');
 }
 let reloadT;
 const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); }, 600); };
@@ -291,11 +291,11 @@ async function renderMfa() {
 /* ---------- Ajustes ---------- */
 $('fc').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = { site: $('c-site').value.trim() || 'Codigazo', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: $('c-price').checked, updated_at: new Date().toISOString() };
+  const v = { site: $('c-site').value.trim() || 'Ofertix', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: $('c-price').checked, updated_at: new Date().toISOString() };
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
 });
 $('b-copy').addEventListener('click', async () => {
-  const t = JSON.stringify({ app: 'codigazo', v: 2, deals: deals.map(pick) });
+  const t = JSON.stringify({ app: 'ofertix', v: 2, deals: deals.map(pick) });
   try { await navigator.clipboard.writeText(t); toast('Respaldo copiado: ' + deals.length + ' promociones'); }
   catch (e) { $('b-in').value = t; $('b-in').select(); toast('Selecciona el texto y cópialo'); }
 });
