@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261211e">
+<link rel="stylesheet" href="css/site.css?v=20261211f">
 </head>
 <body>
 
@@ -78,16 +78,17 @@
   <div id="s-usr" class="sec">
    <div class="cols">
     <div class="cardx"><h2>Equipo</h2><div class="scroll"><table class="ut"><thead><tr><th>Nombre</th><th>Rol</th><th>Último acceso</th><th></th></tr></thead><tbody id="u-body"></tbody></table></div>
-     <h2 style="margin-top:18px">Invitaciones pendientes</h2><ul class="logl" id="inv-list"></ul></div>
-    <div class="cardx"><h2>Invitar a alguien</h2>
+     <div id="inv-wrap" hidden><h2 style="margin-top:18px">Invitaciones antiguas sin usar</h2><ul class="logl" id="inv-list"></ul></div></div>
+    <div class="cardx"><h2>Crear usuario</h2>
      <form id="fu" novalidate>
-      <label>Nombre<input id="u-name" maxlength="40"></label>
-      <label>Correo<input id="u-email" type="email" autocapitalize="none"></label>
+      <label>Nombre<input id="u-name" maxlength="40" autocomplete="off"></label>
+      <label>Correo <small>con este correo entra al panel</small><input id="u-email" type="email" autocapitalize="none" autocomplete="off"></label>
+      <label>Contraseña <small>mínimo 10 caracteres</small><span class="pwrow"><input id="u-pass" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="u-gen">Generar</button></span></label>
       <label>Rol<select id="u-role"><option value="admin">Administrador: todo, incluido el equipo</option><option value="editor" selected>Editor: revisa y publica promociones</option></select></label>
       <p class="err" id="u-err" role="alert"></p>
-      <button class="btn" type="submit">Crear invitación</button>
+      <button class="btn" type="submit" id="u-save">Crear usuario</button>
       <div class="secure inv-share" id="inv-share" hidden></div>
-      <p class="secure">El panel no envía la invitación por correo automáticamente. Después de crearla, mándale el enlace por WhatsApp o desde tu correo con los botones: <b id="adm-url" style="overflow-wrap:anywhere"></b></p>
+      <p class="secure">La cuenta queda lista para entrar de una vez, sin correo de confirmación. Pásale el correo y la contraseña a la persona; luego ella puede cambiarla en <b>Mi cuenta</b>. Panel: <b id="adm-url" style="overflow-wrap:anywhere"></b></p>
      </form>
     </div>
    </div>
@@ -150,11 +151,12 @@
 
 <dialog id="dlg"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px">Rechazar promoción</h2><label>Motivo <small>opcional, para tu registro</small><textarea id="r-why" maxlength="300" placeholder="Ej. el código no funciona"></textarea></label><div class="acts"><button class="btn" value="ok">Rechazar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>
 <dialog id="dlg-del"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="del-t">¿Borrar?</h2><p class="meta" id="del-m" style="margin:0"></p><div class="acts"><button class="btn" value="ok">Sí, continuar</button><button class="btn alt" value="no">Cancelar</button></div></form></dialog>
+<dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261211e"></script>
+<script src="js/config.js?v=20261211f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/common.js?v=20261211e"></script>
-<script src="js/admin.js?v=20261211e"></script>
+<script src="js/common.js?v=20261211f"></script>
+<script src="js/admin.js?v=20261211f"></script>
 </body>
 </html>

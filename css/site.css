@@ -235,3 +235,4 @@ dialog::backdrop{background:#0008}
 .mini .btn,.inv-share .btn{min-height:40px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
 .btn.wa{background:#1f9d55;color:#fff}
 .logl .mini{margin-top:6px}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1;font-family:ui-monospace,monospace}.pwrow .btn{flex:none;padding:0 14px}

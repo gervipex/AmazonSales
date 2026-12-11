@@ -223,8 +223,9 @@ function renderAdmin() {
   }
   if (sec === 'act') $('act-log').innerHTML = logRows(logs);
   if (sec === 'usr') {
-    $('u-body').innerHTML = profiles.map(u => { const self = u.id === me.id, own = u.role === 'owner'; return '<tr><td><b>' + esc(u.name || '(sin nombre)') + '</b>' + (self ? ' <span class="pill pub">Tú</span>' : '') + '<br><span class="meta">' + esc(u.email) + '</span></td><td>' + (own || self ? ROLE[u.role] : '<select data-role="' + esc(u.id) + '" aria-label="Rol"><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option><option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option></select>') + '</td><td>' + ago(u.last_seen) + '</td><td><div class="mini"><button data-reset="' + esc(u.email) + '">Enviar cambio de clave</button>' + (own || self ? '' : '<button class="rj" data-rm="' + esc(u.id) + '">Quitar</button>') + '</div></td></tr>'; }).join('');
-    $('inv-list').innerHTML = invites.length ? invites.map(i => '<li><span><b>' + esc(i.name || i.email) + '</b> ' + esc(i.email) + ' · ' + ROLE[i.role] + invBtns(i) + '</span><button class="linkbtn" data-uninv="' + esc(i.email) + '">Cancelar</button></li>').join('') : '<li><span class="meta">No hay invitaciones pendientes.</span></li>';
+    $('u-body').innerHTML = profiles.map(u => { const self = u.id === me.id, own = u.role === 'owner'; return '<tr><td><b>' + esc(u.name || '(sin nombre)') + '</b>' + (self ? ' <span class="pill pub">Tú</span>' : '') + '<br><span class="meta">' + esc(u.email) + '</span></td><td>' + (own || self ? ROLE[u.role] : '<select data-role="' + esc(u.id) + '" aria-label="Rol"><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option><option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option></select>') + '</td><td>' + ago(u.last_seen) + '</td><td><div class="mini">' + (own && !self ? '' : '<button data-pw="' + esc(u.id) + '">Cambiar contraseña</button>') + (own || self ? '' : '<button class="rj" data-rm="' + esc(u.id) + '">Quitar</button>') + '</div></td></tr>'; }).join('');
+    $('inv-wrap').hidden = !invites.length;
+    $('inv-list').innerHTML = invites.length ? invites.map(i => '<li><span><b>' + esc(i.name || i.email) + '</b> ' + esc(i.email) + ' · ' + ROLE[i.role] + '</span><button class="linkbtn" data-uninv="' + esc(i.email) + '">Cancelar</button></li>').join('') : '<li><span class="meta">No hay invitaciones pendientes.</span></li>';
   }
   if (sec === 'cfg') { $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices; }
   if (sec === 'me') renderMfa();
@@ -274,35 +275,54 @@ $('undo').addEventListener('click', async () => {
 });
 
 /* ---------- Equipo ---------- */
-// El panel no envía correos por sí solo: arma el mensaje para mandarlo por WhatsApp, por tu correo o copiarlo.
-const invText = i => 'Hola ' + (i.name || '') + ', te invité al panel de ' + (settings.site || 'Ofertix') + ' como ' + ROLE[i.role] + '.\n\n' +
-  'Entra aquí y crea tu contraseña usando este mismo correo (' + i.email + '):\n' + ADMIN_URL + '#crear';
-const invBtns = i => '<span class="mini"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(invText(i)) + '">WhatsApp</a>' +
-  '<a class="btn alt" href="mailto:' + encodeURIComponent(i.email) + '?subject=' + encodeURIComponent('Invitación al panel de ' + (settings.site || 'Ofertix')) + '&body=' + encodeURIComponent(invText(i)) + '">Correo</a>' +
-  '<button type="button" class="btn alt" data-invcopy="' + esc(i.email) + '">Copiar mensaje</button></span>';
+// Crear usuario: la cuenta queda lista para entrar, con el rol elegido.
+const genPass = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; const a = crypto.getRandomValues(new Uint32Array(12)); return Array.from(a, n => c[n % c.length]).join(''); };
+$('u-gen').addEventListener('click', () => { $('u-pass').value = genPass(); });
+const accessText = (name, email, pass, r) => 'Hola ' + name + ', ya tienes acceso al panel de ' + (settings.site || 'Ofertix') + ' como ' + ROLE[r] + '.\n\n' +
+  'Entra aquí: ' + ADMIN_URL + '\nCorreo: ' + email + '\nContraseña: ' + pass + '\n\nCuando entres, cámbiala en "Mi cuenta".';
 $('fu').addEventListener('submit', async e => {
   e.preventDefault(); const err = m => { $('u-err').textContent = m; };
-  const name = $('u-name').value.trim(), email = $('u-email').value.trim().toLowerCase(), r = $('u-role').value;
+  const name = $('u-name').value.trim(), email = $('u-email').value.trim().toLowerCase(), pass = $('u-pass').value, r = $('u-role').value;
   if (!name) return err('Escribe el nombre.');
   if (!/^\S+@\S+\.\S+$/.test(email)) return err('Escribe un correo válido.');
+  if (pass.length < 10) return err('La contraseña debe tener al menos 10 caracteres. Usa "Generar" si quieres una al azar.');
   if (profiles.some(p => p.email.toLowerCase() === email)) return err('Esa persona ya está en el equipo.');
-  const { error } = await db.from('invitations').upsert({ email, name, role: r, invited_by: me.id });
-  if (error) return err(humanError(error));
-  await db.rpc('log_action', { msg: 'Invitó a ' + name + ' (' + email + ') como ' + ROLE[r] });
-  $('fu').reset(); err(''); toast('Invitación creada. Ahora mándale el enlace.');
+  $('u-save').disabled = true;
+  const { error } = await db.rpc('admin_create_user', { p_email: email, p_password: pass, p_name: name, p_role: r });
+  $('u-save').disabled = false;
+  if (error) return err(/admin_create_user/.test(error.message || '') ? 'Falta activar esta función: corre el archivo supabase/usuarios.sql en Supabase › SQL Editor.' : humanError(error));
+  $('fu').reset(); err(''); toast('Usuario creado: ya puede entrar');
+  const msg = accessText(name, email, pass, r);
   $('inv-share').hidden = false;
-  $('inv-share').innerHTML = '<b>Invitación lista para ' + esc(name) + '.</b> Mándale el enlace por aquí (el panel no envía correos solo):' + invBtns({ email, name, role: r });
+  $('inv-share').innerHTML = '<b>' + esc(name) + ' ya puede entrar.</b><span>Correo: <b style="display:inline">' + esc(email) + '</b> · Contraseña: <b style="display:inline">' + esc(pass) + '</b></span><span class="meta">Pásale estos datos. Esta contraseña no se vuelve a mostrar.</span>' +
+    '<span class="mini"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a>' +
+    '<a class="btn alt" href="mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Tu acceso al panel de ' + (settings.site || 'Ofertix')) + '&body=' + encodeURIComponent(msg) + '">Correo</a>' +
+    '<button type="button" class="btn alt" id="u-copy">Copiar datos</button></span>';
+  $('u-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Datos copiados'); } catch (x) { toast('No se pudo copiar'); } };
   await loadAll(); renderAdmin();
+});
+$('pw-gen').addEventListener('click', () => { $('pw-new').value = genPass(); });
+const askPassword = name => new Promise(ok => {
+  const d = $('dlg-pw'); $('pw-t').textContent = 'Nueva contraseña para ' + name; $('pw-new').value = ''; $('pw-err').textContent = ''; d.returnValue = '';
+  $('pw-ok').onclick = ev => { if ($('pw-new').value.length < 10) { ev.preventDefault(); $('pw-err').textContent = 'Mínimo 10 caracteres.'; } };
+  d.onclose = () => ok(d.returnValue === 'ok' ? $('pw-new').value : null); d.showModal();
 });
 $('s-usr').addEventListener('change', async e => {
   const s = e.target.closest('[data-role]'); if (!s) return;
   await run(db.from('profiles').update({ role: s.value }).eq('id', s.dataset.role), 'Rol actualizado');
 });
 $('s-usr').addEventListener('click', async e => {
-  const cp = e.target.closest('[data-invcopy]');
-  if (cp) { const i = invites.find(x => x.email === cp.dataset.invcopy) || { email: cp.dataset.invcopy, role: 'editor' }; try { await navigator.clipboard.writeText(invText(i)); toast('Mensaje copiado. Pégalo donde quieras.'); } catch (x) { toast('No se pudo copiar'); } return; }
+  const pw = e.target.closest('[data-pw]');
+  if (pw) {
+    const p = profiles.find(x => x.id === pw.dataset.pw); if (!p) return;
+    const np = await askPassword(p.name || p.email); if (!np) return;
+    const { error } = await db.rpc('admin_set_password', { p_user: p.id, p_password: np });
+    if (error) return toast(humanError(error));
+    try { await navigator.clipboard.writeText(np); } catch (x) {}
+    toast('Contraseña cambiada (copiada). Pásasela a ' + (p.name || p.email)); return;
+  }
   const rm = e.target.closest('[data-rm]'), rs = e.target.closest('[data-reset]'), ui = e.target.closest('[data-uninv]');
-  if (rm) { const p = profiles.find(x => x.id === rm.dataset.rm); if (p && await confirmBox('¿Quitar a ' + (p.name || p.email) + ' del equipo?', 'Ya no podrá entrar al panel.')) await run(db.from('profiles').delete().eq('id', p.id), 'Quitado del equipo'); }
+  if (rm) { const p = profiles.find(x => x.id === rm.dataset.rm); if (p && await confirmBox('¿Quitar a ' + (p.name || p.email) + ' del equipo?', 'Se borra su cuenta y ya no podrá entrar al panel.')) { const { error } = await db.rpc('admin_delete_user', { p_user: p.id }); if (error) toast(humanError(error)); else { toast('Quitado del equipo'); await loadAll(); renderAdmin(); } } }
   if (rs) { const { error } = await db.auth.resetPasswordForEmail(rs.dataset.reset, { redirectTo: ADMIN_URL }); toast(error ? humanError(error) : 'Le enviamos un correo para cambiar su contraseña'); }
   if (ui) await run(db.from('invitations').delete().eq('email', ui.dataset.uninv), 'Invitación cancelada');
 });
