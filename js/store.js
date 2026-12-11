@@ -3,6 +3,30 @@
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
 let deals = [], settings = { site: 'Ofertix', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 let cat = 'all';
+let stats = {}, mine = new Set(), recent = [], openId = null;
+const st = id => stats[id] || (stats[id] = { likes: 0, ok: 0, ko: 0, clicks: 0, comments: 0 });
+// Cada navegador tiene un identificador al azar para recordar sus "me gusta" (no es una cuenta).
+const CID = (() => {
+  let c = ''; try { c = localStorage.getItem('ofx-cid') || ''; } catch (e) {}
+  if (!/^[0-9a-f-]{36}$/.test(c)) {
+    c = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, x => { const r = Math.random() * 16 | 0; return (x === 'x' ? r : (r & 3 | 8)).toString(16); });
+    try { localStorage.setItem('ofx-cid', c); } catch (e) {}
+  }
+  return c;
+})();
+const has = (id, k) => mine.has(id + ':' + k);
+const ago = t => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4));
+  if (m < 1) return 'ahora'; if (m < 60) return 'hace ' + m + ' min';
+  const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + ' h';
+  const d = Math.round(h / 24); return d < 30 ? 'hace ' + d + (d === 1 ? ' día' : ' días') : new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+};
+const score = d => { const x = st(d.id); return x.likes * 3 + x.comments * 4 + x.ok * 2 + x.clicks; };
+const IC = {
+  heart: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+  chat: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  share: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/></svg>'
+};
 
 // Sin Supabase conectado, la página muestra estas promociones de ejemplo para ver el diseño.
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -21,6 +45,13 @@ if (!ready) {
   n.className = 'demo';
   n.innerHTML = '<div class="wrap">Modo demostración: estas promociones son ejemplos. Conecta Supabase en <b>js/config.js</b> (ver README) para publicar las tuyas.</div>';
   document.body.prepend(n);
+  [[23, 9, 1, 140, 2], [8, 0, 0, 61, 1], [15, 6, 0, 98, 1], [4, 0, 0, 30, 0], [11, 4, 2, 72, 0], [6, 0, 0, 25, 0]].forEach((a, i) => { stats['d' + (i + 1)] = { likes: a[0], ok: a[1], ko: a[2], clicks: a[3], comments: a[4] }; });
+  recent = [
+    { id: 'c1', deal_id: 'd1', name: 'Laura', body: '¡Me funcionó el código! Llegaron en 3 días.', created_at: new Date(Date.now() - 18e5).toISOString() },
+    { id: 'c2', deal_id: 'd3', name: 'Andrés', body: 'Buen precio, las compré para la casa.', created_at: new Date(Date.now() - 72e5).toISOString() },
+    { id: 'c3', deal_id: 'd1', name: '', body: 'Confirmo, aplica al pagar.', created_at: new Date(Date.now() - 3e7).toISOString() },
+    { id: 'c4', deal_id: 'd2', name: 'Caro', body: 'La tengo y hace muy buen café.', created_at: new Date(Date.now() - 9e7).toISOString() }
+  ];
 }
 
 const allCats = [['all', 'Todas']].concat(CATS);
@@ -43,23 +74,59 @@ function render() {
   const q = $('q').value.trim().toLowerCase();
   const v = deals.filter(d => live(d) && (cat === 'all' || d.category === cat) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category)).toLowerCase().includes(q)));
   const s = $('sort').value;
-  v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+  v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : s === 'top' ? (a, b) => score(b) - score(a) : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
   $('count').textContent = v.length === 1 ? '1 promoción' : v.length + ' promociones';
-  const showP = settings.show_prices;
-  $('grid').innerHTML = v.length ? v.map(d => {
-    const p = pct(d), [et, ec] = expTxt(d.expires_on);
-    return '<article class="deal">' +
-      '<div class="pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') + '</div>' +
-      '<div class="body"><span class="cat">' + catName(d.category) + '</span><h3>' + esc(d.title) + '</h3>' + (d.description ? '<p class="desc">' + esc(d.description) + '</p>' : '') +
-      (showP && d.price_now !== null ? '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>' : '') +
-      '<span class="exp ' + ec + '">' + et + '</span>' +
-      (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' : '<p class="nocode">✓ Sin código: el descuento ya está aplicado</p>') +
-      '<a class="go" href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción</a></div></article>';
-  }).join('') : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
+  const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
+  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
+  renderRecent();
 }
 
+function card(d, isHot) {
+  const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = settings.show_prices;
+  const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && Date.now() - new Date(d.published_at) < 1728e5;
+  const votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
+  return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
+    '<div class="pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') +
+    '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
+    '<div class="body"><span class="cat">' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3>' + esc(d.title) + '</h3>' + (d.description ? '<p class="desc">' + esc(d.description) + '</p>' : '') +
+    (showP && d.price_now !== null ? '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>' : '') +
+    '<span class="exp ' + ec + '">' + et + '</span>' +
+    (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
+      '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
+      '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '" title="Sí funcionó">👍 ' + x.ok + '</button>' +
+      '<button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '" title="No funcionó">👎 ' + x.ko + '</button></div>'
+      : '<p class="nocode">✓ Sin código: el descuento ya está aplicado</p>') +
+    '<a class="go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción</a>' +
+    '<div class="social">' +
+      '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || '') + '</span></button>' +
+      '<button type="button" class="soc" data-act="com" aria-label="Comentar" title="Comentar">' + IC.chat + '<span>' + (x.comments || '') + '</span></button>' +
+      '<button type="button" class="soc" data-act="share" aria-label="Compartir" title="Compartir">' + IC.share + '</button>' +
+    '</div></div></article>';
+}
+
+function renderRecent() {
+  const r = recent.filter(c => deals.some(d => d.id === c.deal_id && live(d))).slice(0, 6);
+  $('recent').hidden = !r.length || location.hash === '#enviar';
+  $('recent-list').innerHTML = r.map(c => {
+    const d = deals.find(x => x.id === c.deal_id);
+    return '<button type="button" class="rc" data-open="' + esc(c.deal_id) + '"><span class="av">' + esc((c.name || 'A').trim().charAt(0).toUpperCase()) + '</span><span><b>' + esc(c.name || 'Anónimo') + '</b> <span class="meta" style="display:inline">· ' + ago(c.created_at) + '</span><span class="rc-body">“' + esc(c.body) + '”</span><span class="meta">en ' + esc(d.title) + '</span></span></button>';
+  }).join('');
+}
+
+// Botones de cada tarjeta: copiar, me gusta, funcionó, comentar, compartir e ir a la promoción.
 $('grid').addEventListener('click', async e => {
-  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const art = e.target.closest('.deal'); if (!art) return;
+  const id = art.dataset.id, d = deals.find(x => x.id === id);
+  if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => {}); return; }
+  const b = e.target.closest('[data-copy],[data-act]'); if (!b) return;
+  if (b.dataset.copy) return copyCode(b);
+  const act = b.dataset.act;
+  if (act === 'com') return openComments(id);
+  if (act === 'share') return share(d);
+  react(id, act, b);
+});
+
+async function copyCode(b) {
   const t = b.dataset.copy; let ok = false;
   try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
     const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
@@ -67,10 +134,126 @@ $('grid').addEventListener('click', async e => {
   }
   if (ok) { b.textContent = '¡Copiado!'; toast('Código ' + t + ' copiado. Pégalo al pagar.'); setTimeout(() => b.textContent = 'Copiar código', 1800); }
   else toast('Mantén presionado el código para copiarlo');
+}
+
+let busy = false;
+async function react(id, k, btn) {
+  if (busy) return; busy = true;
+  const x = st(id), on = !has(id, k);
+  const apply = turnOn => {
+    if (turnOn) {
+      if (k !== 'like') { const o = k === 'ok' ? 'ko' : 'ok'; if (has(id, o)) { mine.delete(id + ':' + o); x[o]--; } }
+      mine.add(id + ':' + k); x[k === 'like' ? 'likes' : k]++;
+    } else { mine.delete(id + ':' + k); x[k === 'like' ? 'likes' : k]--; }
+  };
+  const snap = { ...x }, snapMine = new Set(mine);
+  apply(on); redraw(id, k === 'like' && on);
+  if (on && k === 'ok') toast('¡Gracias! Así otros saben que el código sirve.');
+  if (on && k === 'ko') toast('Gracias por avisar. El equipo lo revisará.');
+  if (db) {
+    const { error } = await db.rpc('toggle_reaction', { did: id, cid: CID, k });
+    if (error) { stats[id] = snap; mine = snapMine; redraw(id); toast(humanError(error)); }
+  }
+  busy = false;
+}
+
+function redraw(id, pop) {
+  const el = document.getElementById('p-' + id), d = deals.find(x => x.id === id); if (!el || !d) return;
+  const hot = el.querySelector('.flag.hot');
+  el.outerHTML = card(d, !!hot);
+  if (pop) { const l = document.querySelector('#p-' + CSS.escape(id) + ' .like'); if (l) { l.classList.add('pop'); burst(l); } }
+}
+function burst(el) {
+  for (let i = 0; i < 6; i++) {
+    const h = document.createElement('i'); h.className = 'heart-fly'; h.textContent = '♥';
+    h.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); h.style.animationDelay = (i * 40) + 'ms';
+    el.appendChild(h); setTimeout(() => h.remove(), 900);
+  }
+}
+
+const dealUrl = id => location.origin + location.pathname + '#p-' + id;
+async function share(d) {
+  const url = dealUrl(d.id), text = d.title + (d.code ? ' · Código: ' + d.code : '');
+  if (navigator.share) { try { await navigator.share({ title: d.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  $('sh-title').textContent = d.title;
+  $('sh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
+  $('sh-fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
+  $('sh-x').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
+  $('sh-copy').dataset.url = url;
+  $('shdlg').showModal();
+}
+$('sh-copy').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(e.currentTarget.dataset.url); toast('Link copiado'); } catch (x) { toast(e.currentTarget.dataset.url); }
+  $('shdlg').close();
 });
 
+// Comentarios
+async function openComments(id) {
+  const d = deals.find(x => x.id === id); if (!d) return;
+  openId = id;
+  $('cm-title').textContent = d.title;
+  $('cm-pic').innerHTML = pic(d);
+  $('cm-err').textContent = '';
+  try { $('cm-name').value = localStorage.getItem('ofx-name') || ''; } catch (e) {}
+  $('cm-list').innerHTML = '<p class="meta">Cargando comentarios…</p>';
+  if (!$('cmdlg').open) $('cmdlg').showModal();
+  await loadComments();
+}
+async function loadComments() {
+  const id = openId; if (!id) return;
+  let list;
+  if (db) {
+    const { data, error } = await db.from('comments').select('id,name,body,created_at').eq('deal_id', id).eq('hidden', false).order('created_at', { ascending: true }).limit(200);
+    if (error) { $('cm-list').innerHTML = '<p class="err">' + esc(humanError(error)) + '</p>'; return; }
+    list = data || [];
+    st(id).comments = list.length;
+  } else list = recent.filter(c => c.deal_id === id).slice().reverse();
+  if (id !== openId) return;
+  $('cm-count').textContent = list.length === 1 ? '1 comentario' : list.length + ' comentarios';
+  $('cm-list').innerHTML = list.length ? list.map(c => '<div class="cm"><span class="av">' + esc((c.name || 'A').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(c.name || 'Anónimo') + '</b> <span class="meta" style="display:inline">· ' + ago(c.created_at) + '</span><p>' + esc(c.body) + '</p></div></div>').join('')
+    : '<div class="cm-empty">Nadie ha comentado todavía. ¿La compraste? ¿Te funcionó el código? Cuéntale a los demás.</div>';
+  const l = $('cm-list'); l.scrollTop = l.scrollHeight;
+  redraw(id);
+}
+$('cm-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('cm-hp').value) return;
+  const name = $('cm-name').value.trim(), body = $('cm-body').value.trim();
+  if (body.length < 2) { $('cm-err').textContent = 'Escribe tu comentario.'; $('cm-body').focus(); return; }
+  try { localStorage.setItem('ofx-name', name); } catch (x) {}
+  $('cm-send').disabled = true;
+  if (db) {
+    const { error } = await db.rpc('add_comment', { did: openId, cid: CID, nm: name, txt: body });
+    $('cm-send').disabled = false;
+    if (error) { $('cm-err').textContent = humanError(error); return; }
+  } else {
+    $('cm-send').disabled = false;
+    recent.unshift({ id: 'c' + Date.now(), deal_id: openId, name, body, created_at: new Date().toISOString() });
+    st(openId).comments++;
+  }
+  $('cm-body').value = ''; $('cm-err').textContent = '';
+  toast('¡Comentario publicado!');
+  await loadComments(); loadRecent();
+});
+$('cmdlg').addEventListener('close', () => { openId = null; });
+for (const dl of [$('cmdlg'), $('shdlg')]) dl.addEventListener('click', e => { if (e.target === dl || e.target.closest('[data-close]')) dl.close(); });
+$('recent-list').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openComments(b.dataset.open); });
+
+async function loadStats() {
+  if (!db) return;
+  const [a, m] = await Promise.all([db.rpc('deal_stats'), db.rpc('my_reactions', { cid: CID })]);
+  if (a.data) { stats = {}; for (const r of a.data) stats[r.deal_id] = { likes: +r.likes, ok: +r.ok, ko: +r.ko, clicks: +r.clicks, comments: +r.comments }; }
+  if (m.data) mine = new Set(m.data.map(r => r.deal_id + ':' + r.kind));
+}
+async function loadRecent() {
+  if (!db) return renderRecent();
+  const { data } = await db.from('comments').select('id,deal_id,name,body,created_at').eq('hidden', false).order('created_at', { ascending: false }).limit(20);
+  recent = data || [];
+  renderRecent();
+}
+
 async function load() {
-  if (!db) return render();
+  if (!db) { render(); return focusHash(); }
   const [s, d] = await Promise.all([
     db.from('settings').select('site,tagline,require_review,show_prices,affiliate_tag').eq('id', 1).maybeSingle(),
     db.from('deals').select('id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at').eq('status', 'pub').order('published_at', { ascending: false }).limit(500)
@@ -78,7 +261,18 @@ async function load() {
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
+  await Promise.all([loadStats(), loadRecent().catch(() => {})]);
   render();
+  focusHash();
+}
+
+// Link compartido (#p-...): baja hasta la promoción y la resalta.
+let focused = false;
+function focusHash() {
+  const m = location.hash.match(/^#p-(.+)$/); if (!m || focused) return;
+  const el = document.getElementById('p-' + m[1]); if (!el) return;
+  focused = true;
+  el.scrollIntoView({ block: 'center' }); el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 2600);
 }
 
 // Enviar promoción
@@ -103,6 +297,7 @@ $('envbox').addEventListener('click', e => { if (e.target.id === 'again') envFor
 function route() {
   const env = location.hash === '#enviar';
   $('v-pub').hidden = env; $('v-env').hidden = !env; $('hero').hidden = env;
+  if (!env && /^#p-/.test(location.hash)) { focused = false; focusHash(); return; }
   $('n-env').toggleAttribute('aria-current', env);
   if (env && !$('fe')) envForm();
   scrollTo(0, 0);
@@ -114,6 +309,11 @@ load();
 // Sincronización en vivo: si el equipo publica o retira algo, la página se actualiza sola.
 if (db) {
   let t;
-  db.channel('tienda').on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 800); }).subscribe();
+  db.channel('tienda')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 800); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { clearTimeout(t); t = setTimeout(async () => { await loadStats(); if (openId) await loadComments(); await loadRecent(); render(); }, 600); })
+    .subscribe();
+  // Los "me gusta" y votos de otras personas se actualizan cada minuto.
+  setInterval(() => { if (document.visibilityState === 'visible' && !openId) loadStats().then(render); }, 60000);
 }
 }

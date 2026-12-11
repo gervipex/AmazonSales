@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261211c">
+<link rel="stylesheet" href="css/site.css?v=20261211d">
 </head>
 <body>
 <header>
@@ -52,11 +52,16 @@
    <h2 id="count">Cargando promociones…</h2>
    <select id="sort" aria-label="Ordenar">
     <option value="new">Más recientes</option>
+    <option value="top">Más populares</option>
     <option value="off">Mayor descuento</option>
     <option value="exp">Vencen pronto</option>
    </select>
   </div>
   <div class="grid" id="grid"></div>
+  <section class="recent" id="recent" hidden aria-labelledby="recent-h">
+   <h2 id="recent-h"><span class="dot" aria-hidden="true"></span>Lo que dice la comunidad</h2>
+   <div class="recent-list" id="recent-list"></div>
+  </section>
   <div class="cta"><div><b>¿Encontraste una buena oferta?</b><br><span class="meta">Envíala y, si el equipo la aprueba, aparecerá aquí.</span></div><a class="btn" href="#enviar" style="display:flex;align-items:center;text-decoration:none">Enviar promoción</a></div>
  </section>
 
@@ -77,11 +82,31 @@
 </main>
 
 <footer><div class="wrap"><span class="site-name">Ofertix</span> es un sitio independiente que reúne promociones de tiendas en línea y no está afiliado a ninguna tienda. Como afiliado de Amazon, ganamos una comisión por las compras que cumplan los requisitos. Precios, disponibilidad y códigos pueden cambiar: aplica lo que muestre la tienda al momento de comprar.</div></footer>
+<dialog id="cmdlg" class="cmdlg" aria-labelledby="cm-title">
+ <div class="cm-head"><div class="thumb" id="cm-pic"></div><div><h2 id="cm-title"></h2><span class="meta" id="cm-count"></span></div><button type="button" class="x" data-close aria-label="Cerrar">✕</button></div>
+ <div class="cm-list" id="cm-list"></div>
+ <form id="cm-form" novalidate>
+  <div class="hp" aria-hidden="true"><label>No llenar<input id="cm-hp" tabindex="-1" autocomplete="off"></label></div>
+  <input id="cm-name" maxlength="40" placeholder="Tu nombre (opcional)" aria-label="Tu nombre" autocomplete="nickname">
+  <div class="cm-send"><textarea id="cm-body" maxlength="500" placeholder="Escribe un comentario…" aria-label="Comentario" required></textarea><button class="btn" id="cm-send" type="submit">Publicar</button></div>
+  <p class="err" id="cm-err" role="alert"></p>
+  <p class="meta">Sé amable. El equipo puede ocultar comentarios que no sigan las reglas.</p>
+ </form>
+</dialog>
+<dialog id="shdlg" class="shdlg" aria-labelledby="sh-h">
+ <div class="cm-head"><div><h2 id="sh-h">Compartir</h2><span class="meta" id="sh-title"></span></div><button type="button" class="x" data-close aria-label="Cerrar">✕</button></div>
+ <div class="sh-grid">
+  <a id="sh-wa" class="sh wa" target="_blank" rel="noopener">WhatsApp</a>
+  <a id="sh-fb" class="sh fb" target="_blank" rel="noopener">Facebook</a>
+  <a id="sh-x" class="sh xx" target="_blank" rel="noopener">X</a>
+  <button id="sh-copy" type="button" class="sh cp">Copiar link</button>
+ </div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261211c"></script>
+<script src="js/config.js?v=20261211d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/common.js?v=20261211c"></script>
-<script src="js/store.js?v=20261211c"></script>
+<script src="js/common.js?v=20261211d"></script>
+<script src="js/store.js?v=20261211d"></script>
 </body>
 </html>

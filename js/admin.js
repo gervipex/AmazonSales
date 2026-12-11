@@ -5,7 +5,7 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
-let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, sec = 'res', undo = null, editing = null, booted = false;
+let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, sec = 'res', undo = null, editing = null, booted = false;
 
 if (!ready) { $('boot').hidden = true; $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
 
@@ -99,7 +99,14 @@ async function loadAll() {
     db.from('profiles').select('*').order('created_at')
   ];
   if (isAdmin()) q.push(db.from('invitations').select('*').order('created_at', { ascending: false }));
-  const [d, a, s, p, i] = await Promise.all(q);
+  const soc = Promise.all([
+    db.from('comments').select('id,deal_id,name,body,hidden,created_at').order('created_at', { ascending: false }).limit(300),
+    db.rpc('deal_stats')
+  ]).catch(e => [{ error: e }, { error: e }]);
+  const [[d, a, s, p, i], [c, st]] = await Promise.all([Promise.all(q), soc]);
+  socialOk = !c.error;
+  comments = c.data || [];
+  dstats = {}; for (const r of (st.data || [])) dstats[r.deal_id] = r;
   if (d.error) toast(humanError(d.error));
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
   if (settings.site === 'Codigazo' && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'Ofertix' }).eq('id', 1); if (!u.error) settings.site = 'Ofertix'; }
@@ -111,8 +118,8 @@ let reloadT;
 const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); }, 600); };
 
 /* ---------- Navegación ---------- */
-const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
+const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
 function go(s) {
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
@@ -134,6 +141,7 @@ function boot() {
     db.channel('panel')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, reloadSoon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, reloadSoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, reloadSoon)
       .subscribe();
   }
 }
@@ -181,12 +189,14 @@ const actions = d => {
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
-  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span></div><div class="mini">' + actions(d) + '</div></div>';
+  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
 };
+const socLine = d => { const x = dstats[d.id]; return x && (+x.likes || +x.comments || +x.clicks || +x.ok || +x.ko) ? '<span class="meta">♥ ' + x.likes + ' · 💬 ' + x.comments + ' · ' + x.clicks + ' clics' + (+x.ok || +x.ko ? ' · Código: 👍 ' + x.ok + ' 👎 ' + x.ko : '') + '</span>' : ''; };
 const emptyBox = t => '<div class="empty">' + t + '</div>';
 const ago = t => { if (!t) return 'Nunca'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return 'Ahora'; if (m < 60) return 'Hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'Hace ' + h + ' h'; return new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }); };
 const logRows = a => a.length ? a.map(l => '<li><span><b>' + esc(l.actor_name) + '</b> ' + esc(l.action) + '</span><time>' + ago(l.at) + '</time></li>').join('') : '<li><span class="meta">Todavía no hay actividad.</span></li>';
 
+const sum = k => Object.values(dstats).reduce((n, r) => n + Number(r[k] || 0), 0);
 function renderAdmin() {
   if (!role) return;
   const pend = deals.filter(d => d.status === 'pend'), pub = deals.filter(d => d.status === 'pub' && live(d));
@@ -195,7 +205,7 @@ function renderAdmin() {
   $('me-name').textContent = (mine && mine.name) || me.email; $('me-role').textContent = ROLE[role] + ' · ' + me.email;
   $('undo').hidden = !undo;
   if (sec === 'res') {
-    $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [profiles.length, 'Personas en el equipo', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
+    $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
     const soon = pub.filter(d => d.expires_on).sort((a, b) => daysLeft(a.expires_on) - daysLeft(b.expires_on)).slice(0, 4);
     $('res-exp').innerHTML = soon.length ? soon.map(d => '<li><span>' + esc(d.title) + '</span><time>' + expTxt(d.expires_on)[0] + '</time></li>').join('') : '<li><span class="meta">Ninguna promoción con fecha de vencimiento.</span></li>';
@@ -203,6 +213,14 @@ function renderAdmin() {
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? pend.map(d => item(d)).join('') : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); $('pro-list').innerHTML = v.length ? v.map(d => item(d, 1)).join('') : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'com') {
+    const f = $('cst').value;
+    const v = comments.filter(c => f === 'all' || (f === 'hid' ? c.hidden : !c.hidden));
+    const t = id => { const d = deals.find(x => x.id === id); return d ? d.title : 'Promoción borrada'; };
+    $('com-list').innerHTML = !socialOk ? emptyBox('Falta activar los comentarios en la base de datos: corre el archivo <b>supabase/social.sql</b> en Supabase › SQL Editor.')
+      : v.length ? v.map(c => '<div class="item"><div class="thumb" style="font-weight:700;font-size:20px">' + esc((c.name || 'A').charAt(0).toUpperCase()) + '</div><div><b>' + esc(c.name || 'Anónimo') + (c.hidden ? ' <span class="pill rej">Oculto</span>' : '') + '</b><span class="meta" style="white-space:pre-line;color:var(--ink)">' + esc(c.body) + '</span><span class="meta">' + ago(c.created_at) + ' · en ' + esc(t(c.deal_id)) + '</span></div><div class="mini">' + (c.hidden ? '<button data-ch="0" data-cid="' + esc(c.id) + '">Mostrar</button>' : '<button data-ch="1" data-cid="' + esc(c.id) + '">Ocultar</button>') + '<button class="rj" data-cdel="' + esc(c.id) + '">Borrar</button></div></div>').join('')
+      : emptyBox('No hay comentarios todavía.');
+  }
   if (sec === 'act') $('act-log').innerHTML = logRows(logs);
   if (sec === 'usr') {
     $('u-body').innerHTML = profiles.map(u => { const self = u.id === me.id, own = u.role === 'owner'; return '<tr><td><b>' + esc(u.name || '(sin nombre)') + '</b>' + (self ? ' <span class="pill pub">Tú</span>' : '') + '<br><span class="meta">' + esc(u.email) + '</span></td><td>' + (own || self ? ROLE[u.role] : '<select data-role="' + esc(u.id) + '" aria-label="Rol"><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option><option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option></select>') + '</td><td>' + ago(u.last_seen) + '</td><td><div class="mini"><button data-reset="' + esc(u.email) + '">Enviar cambio de clave</button>' + (own || self ? '' : '<button class="rj" data-rm="' + esc(u.id) + '">Quitar</button>') + '</div></td></tr>'; }).join('');
@@ -212,6 +230,25 @@ function renderAdmin() {
   if (sec === 'me') renderMfa();
 }
 $('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin);
+$('cst').addEventListener('change', renderAdmin);
+$('com-list').addEventListener('click', async e => {
+  const h = e.target.closest('[data-ch]'), x = e.target.closest('[data-cdel]');
+  if (h) {
+    const hide = h.dataset.ch === '1';
+    const { error } = await db.from('comments').update({ hidden: hide }).eq('id', h.dataset.cid);
+    if (error) return toast(humanError(error));
+    toast(hide ? 'Comentario oculto' : 'Comentario visible otra vez');
+    db.rpc('log_action', { msg: (hide ? 'Ocultó' : 'Mostró') + ' un comentario' });
+    await loadAll(); renderAdmin();
+  }
+  if (x) {
+    if (!(await confirmBox('¿Borrar este comentario?', 'Se borra para siempre y deja de verse en la página.'))) return;
+    const { error } = await db.from('comments').delete().eq('id', x.dataset.cdel);
+    if (error) return toast(humanError(error));
+    toast('Comentario borrado'); db.rpc('log_action', { msg: 'Borró un comentario' });
+    await loadAll(); renderAdmin();
+  }
+});
 
 const confirmBox = (t, m) => new Promise(ok => { const d = $('dlg-del'); $('del-t').textContent = t; $('del-m').textContent = m; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
 const run = async (p, okMsg) => { const { error } = await p; if (error) { toast(humanError(error)); return false; } if (okMsg) toast(okMsg); await loadAll(); renderAdmin(); return true; };

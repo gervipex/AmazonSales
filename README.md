@@ -13,6 +13,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `js/common.js`, `css/site.css` | Piezas compartidas y diseño |
 | `js/config.js` | **Aquí van la URL y la clave publishable de tu Supabase** |
 | `supabase/schema.sql` | Tablas, permisos por rol, registro de actividad e imágenes |
+| `supabase/social.sql` | Me gusta, comentarios, votos de "¿funcionó?" y clics. Ya viene dentro de `schema.sql`; córrelo solo si tu base se creó antes de esta función |
 | `_headers`, `robots.txt`, `.nojekyll` | Seguridad del navegador, que Google no indexe el panel y que GitHub Pages publique todo tal cual |
 
 No hay que compilar nada: son archivos estáticos.
