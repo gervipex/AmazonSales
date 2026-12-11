@@ -78,7 +78,7 @@ async function afterSignIn() {
   if (!r) return setMode('noaccess');
   role = r;
   const { data: u } = await db.auth.getUser(); me = u.user;
-  await loadAll(); boot();
+  try { await loadAll(); boot(); } catch (e) { setMode('in', humanError(e)); }
 }
 async function logout(msg) {
   await db.auth.signOut(); me = null; role = null; booted = false; clearTimeout(idle);

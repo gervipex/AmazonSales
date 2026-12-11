@@ -264,6 +264,15 @@ create policy "invitations: admin" on public.invitations for all using (public.i
 drop policy if exists "activity: equipo ve" on public.activity;
 create policy "activity: equipo ve" on public.activity for select using (public.is_staff());
 
+-- Permisos de acceso a las tablas (los proyectos nuevos de Supabase no los dan solos).
+-- Las reglas RLS de arriba deciden qué filas ve o cambia cada quien.
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.deals to anon;
+grant select, insert, update, delete on public.deals to authenticated;
+grant select, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.invitations to authenticated;
+grant select on public.activity to authenticated;
+
 grant execute on function public.my_role(), public.is_staff(), public.is_admin(), public.log_action(text), public.touch_login() to anon, authenticated;
 
 -- ============ Imágenes ============
