@@ -1,6 +1,6 @@
 // Utilidades compartidas por la tienda y el panel.
 (function () {
-  const cfg = window.CODIGAZO_CONFIG || {};
+  const cfg = window.OFERTIX_CONFIG || {};
   const ready = cfg.supabaseUrl && !cfg.supabaseUrl.includes('TU-PROYECTO') && cfg.supabaseKey && !cfg.supabaseKey.includes('TU-CLAVE');
   const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
 
