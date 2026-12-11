@@ -12,7 +12,9 @@
 </head>
 <body>
 
-<div class="lockpage" id="login">
+<div class="lockpage" id="boot"><p style="color:#c9bfd6">Cargando el panel…</p></div>
+
+<div class="lockpage" id="login" hidden>
  <div class="panel">
   <div class="lock"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="#ffe14d"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#ffe14d" stroke-width="2.5" fill="none"/></svg></div>
   <form id="fl" novalidate>
@@ -26,7 +28,6 @@
    <p class="err" id="lerr" role="alert"></p>
    <button class="btn" type="submit" id="lbtn">Entrar</button>
    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <button class="linkbtn" type="button" data-to="up" data-m="in forgot">Tengo una invitación: crear cuenta</button>
     <button class="linkbtn" type="button" data-to="forgot" data-m="in">Olvidé mi contraseña</button>
     <button class="linkbtn" type="button" data-to="in" data-m="up forgot">Ya tengo cuenta: entrar</button>
     <button class="linkbtn" type="button" id="l-out" data-m="mfa noaccess">Cerrar sesión</button>
@@ -78,7 +79,7 @@
       <label>Rol<select id="u-role"><option value="admin">Administrador: todo, incluido el equipo</option><option value="editor" selected>Editor: revisa y publica promociones</option></select></label>
       <p class="err" id="u-err" role="alert"></p>
       <button class="btn" type="submit">Crear invitación</button>
-      <p class="secure">Después dile que entre a <b id="adm-url"></b>, toque "Tengo una invitación" y cree su cuenta con ese mismo correo.</p>
+      <p class="secure">Después mándale este enlace para que cree su contraseña con ese mismo correo: <b id="adm-url" style="overflow-wrap:anywhere"></b></p>
      </form>
     </div>
    </div>
@@ -134,7 +135,7 @@
   <li>En el proyecto abre <b>SQL Editor</b>, pega el archivo <b>supabase/schema.sql</b> del repositorio con tu correo en la última línea, y toca <b>Run</b>.</li>
   <li>En <b>Authentication &gt; URL Configuration</b> pon esta página como dirección permitida: <code id="setup-url"></code></li>
   <li>En <b>Project Settings &gt; API Keys</b> copia la <b>URL del proyecto</b> y la <b>Publishable key</b>, y pégalas en <b>js/config.js</b>.</li>
-  <li>Vuelve aquí, toca "Tengo una invitación: crear cuenta" y regístrate con tu correo.</li>
+  <li>Abre esta página terminada en <b>#crear</b> y regístrate con tu correo.</li>
  </ol>
  <div class="acts" style="margin-top:16px"><a class="btn" href="./" style="display:flex;align-items:center;text-decoration:none">Ver la tienda</a></div>
 </div></div>

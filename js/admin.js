@@ -7,13 +7,13 @@ const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(
 const ADMIN_URL = location.origin + location.pathname;
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, sec = 'res', undo = null, editing = null, booted = false;
 
-if (!ready) { $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
+if (!ready) { $('boot').hidden = true; $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
 
 /* ---------- Inicio de sesión ---------- */
 let mode = 'in';
 const MODES = {
   in: ['Entrar al panel', 'Acceso solo para el equipo.', 'Entrar'],
-  up: ['Crear tu cuenta', 'Solo funciona con el correo al que te invitaron (o el correo del dueño, la primera vez).', 'Crear cuenta'],
+  up: ['Crear tu cuenta', 'Usa el mismo correo con el que te invitaron.', 'Crear cuenta'],
   forgot: ['Recuperar contraseña', 'Te enviaremos un enlace a tu correo para elegir una nueva.', 'Enviar enlace'],
   recover: ['Elige una nueva contraseña', 'Mínimo 10 caracteres, con letras y números.', 'Guardar contraseña'],
   mfa: ['Verificación en dos pasos', 'Abre tu app autenticadora y escribe el código.', 'Verificar'],
@@ -25,7 +25,7 @@ function setMode(m, msg) {
   $('lerr').textContent = msg || '';
   for (const el of document.querySelectorAll('#fl [data-m]')) el.hidden = !el.dataset.m.split(' ').includes(m);
   $('l-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
-  $('login').hidden = false; $('app').hidden = true;
+  $('boot').hidden = true; $('login').hidden = false; $('app').hidden = true;
   const f = document.querySelector('#fl label:not([hidden]) input'); if (f) f.focus();
 }
 document.querySelectorAll('[data-to]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.to)));
@@ -74,7 +74,8 @@ async function afterSignIn() {
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return setMode('mfa');
   const { data: r, error } = await db.rpc('touch_login');
-  if (error || !r) return setMode('noaccess');
+  if (error) return setMode('in', humanError(error));
+  if (!r) return setMode('noaccess');
   role = r;
   const { data: u } = await db.auth.getUser(); me = u.user;
   await loadAll(); boot();
@@ -121,9 +122,10 @@ function go(s) {
 $('anav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) go(b.dataset.s); });
 
 function boot() {
-  $('login').hidden = true; $('app').hidden = false;
+  $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
+  if (location.hash === '#crear') history.replaceState(null, '', location.pathname);
   $('anav').innerHTML = SECS.filter(x => !x[3] || isAdmin()).map(x => '<button type="button" data-s="' + x[0] + '"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('');
-  $('adm-url').textContent = ADMIN_URL;
+  $('adm-url').textContent = ADMIN_URL + '#crear';
   bump(); go(sec);
   if (!booted) {
     booted = true;
@@ -315,7 +317,8 @@ if (db) {
   db.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => setMode('recover'), 0); });
   db.auth.getSession().then(async ({ data }) => {
     if (/type=recovery/.test(location.hash)) return setMode('recover');
-    if (data.session) await afterSignIn(); else setMode('in');
+    if (data.session) await afterSignIn();
+    else setMode(location.hash === '#crear' ? 'up' : 'in');
   });
 }
 }
