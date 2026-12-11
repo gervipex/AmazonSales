@@ -290,4 +290,4 @@ begin
 end $$;
 
 -- ============ Tu correo de dueño (cámbialo antes de correr) ============
-update public.settings set owner_email = 'CAMBIA-ESTO@tucorreo.com' where id = 1 and owner_email in ('', 'CAMBIA-ESTO@tucorreo.com');
+update public.settings set owner_email = 'gervipexgamer@gmail.com' where id = 1 and owner_email in ('', 'gervipexgamer@gmail.com');
