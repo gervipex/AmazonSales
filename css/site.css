@@ -620,3 +620,4 @@ input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s eas
 .pd-more:hover{text-decoration:underline}
 .pd-more[hidden]{display:none}
 @media(max-width:760px){.pd-pic{position:relative;aspect-ratio:auto;height:min(34dvh,260px)}.pd-info{padding:16px 16px 22px}}
+@media(min-width:761px){.pd-pic{align-self:center;position:relative;top:auto;margin:0 0 0 18px;border-radius:18px;overflow:hidden}}
