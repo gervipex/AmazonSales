@@ -2,7 +2,15 @@
 (function () {
   const cfg = window.OFERTIX_CONFIG || {};
   const ready = cfg.supabaseUrl && !cfg.supabaseUrl.includes('TU-PROYECTO') && cfg.supabaseKey && !cfg.supabaseKey.includes('TU-CLAVE');
-  const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+  // La sesión vive solo mientras la pestaña esté abierta: al cerrarla hay que volver a iniciar sesión.
+  const IDLE_MS = 30 * 60000;
+  try {
+    Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k));
+    const last = Number(sessionStorage.getItem('ofx-last') || 0);
+    if (last && Date.now() - last > IDLE_MS) { Object.keys(sessionStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => sessionStorage.removeItem(k)); sessionStorage.removeItem('ofx-last'); }
+  } catch (e) {}
+  const store = (() => { try { sessionStorage.setItem('ofx-t', '1'); sessionStorage.removeItem('ofx-t'); return sessionStorage; } catch (e) { return undefined; } })();
+  const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { storage: store, persistSession: true, autoRefreshToken: true } }) : null;
 
   const CATS = [['tec', 'Tecnología'], ['hogar', 'Hogar y cocina'], ['moda', 'Moda'], ['belleza', 'Belleza'], ['jug', 'Juguetes'], ['dep', 'Deportes'], ['otros', 'Otros']];
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];

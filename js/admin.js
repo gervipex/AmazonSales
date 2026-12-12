@@ -81,12 +81,16 @@ async function afterSignIn() {
   try { await loadAll(); boot(); } catch (e) { setMode('in', humanError(e)); }
 }
 async function logout(msg) {
+  try { sessionStorage.removeItem('ofx-last'); } catch (e) {}
   await db.auth.signOut(); me = null; role = null; booted = false; clearTimeout(idle);
   setMode('in', msg || '');
 }
 let idle;
-const bump = () => { if (!role) return; clearTimeout(idle); idle = setTimeout(() => logout('Sesión cerrada por inactividad'), 30 * 60000); };
-for (const ev of ['click', 'keydown']) addEventListener(ev, bump);
+const IDLE = 30 * 60000;
+const bump = () => { if (!role) return; try { sessionStorage.setItem('ofx-last', Date.now()); } catch (e) {} clearTimeout(idle); idle = setTimeout(() => logout('Sesión cerrada por inactividad'), IDLE); };
+for (const ev of ['click', 'keydown', 'scroll', 'touchstart']) addEventListener(ev, bump, { passive: true });
+// Si el computador estuvo suspendido o la pestaña en segundo plano más de 30 minutos, cerrar al volver.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !role) return; const last = Number(sessionStorage.getItem('ofx-last') || 0); if (last && Date.now() - last > IDLE) logout('Sesión cerrada por inactividad'); });
 $('a-out').addEventListener('click', () => logout('Sesión cerrada'));
 
 /* ---------- Datos ---------- */
