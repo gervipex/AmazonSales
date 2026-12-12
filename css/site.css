@@ -473,3 +473,4 @@ textarea.desc-in{min-height:160px;line-height:1.5}
 .imgprev{width:96px;height:96px;border-radius:10px;background:var(--soft);border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;text-align:center;font-size:11px;color:var(--mute);padding:4px}
 .imgprev img{width:100%;height:100%;object-fit:contain;background:#fff}
 .imgprev .bad{color:var(--hot)}
+.spacer{margin-top:auto}
