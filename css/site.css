@@ -451,3 +451,5 @@ dialog::backdrop{background:#0008}
 /* menú lateral limpio, sin barra de desplazamiento visible */
 .filters{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
 .filters::-webkit-scrollbar{display:none;width:0;height:0}
+.mwas{display:block;font:500 11px Inter,sans-serif;color:var(--mute);line-height:1.1}
+#v-pub>.rails .mprice{line-height:1.1}

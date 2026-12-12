@@ -35,11 +35,11 @@
     return ['Vence el ' + new Date(a, b - 1, c).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }), ''];
   };
   const pic = d => d.image_url && /^https:\/\//.test(d.image_url) ? '<img src="' + esc(d.image_url) + '" alt="" loading="lazy">' : (ICON[d.category] || ICON.otros);
-  // Agrega tu ID de afiliado a los links de Amazon (sin acortar ni ocultar el destino).
+  // Agrega tu ID de afiliado a los links de Amazon que no lo traigan ya (si pegas un link de afiliado, se respeta tal cual).
   const withTag = (url, tag) => {
     try {
       const u = new URL(url);
-      if (tag && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname)) u.searchParams.set('tag', tag);
+      if (tag && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname) && !u.searchParams.get('tag')) u.searchParams.set('tag', tag);
       return u.toString();
     } catch (e) { return url; }
   };
