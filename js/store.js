@@ -70,10 +70,17 @@ if (!ready) {
 }
 
 const allCats = [['all', 'Todas']].concat(CATS);
-$('chips').innerHTML = allCats.map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === 'all') + '">' + c[1] + '</button>').join('');
 $('scat').innerHTML = allCats.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('');
 const toStore = () => { if (location.hash === '#enviar') history.pushState(null, '', location.pathname); route(); };
-const setCat = c => { cat = c; $('scat').value = c; for (const x of $('chips').children) x.setAttribute('aria-pressed', x.dataset.c === c); toStore(); render(); };
+const setCat = (c, quiet) => {
+  const changed = c !== cat; cat = c; $('scat').value = c;
+  for (const x of $('chips').children) x.setAttribute('aria-pressed', x.dataset.c === c);
+  toStore(); render();
+  if (!quiet && changed) {
+    const a = $('chips').querySelector('[aria-pressed=true]'); if (a) a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
 const passes = d => {
   if (fStore && storeOf(d) !== fStore) return false;
   if (fOff && pct(d) < fOff) return false;
@@ -85,15 +92,15 @@ const passes = d => {
   return true;
 };
 // Solo las categorías que tienen promociones (y la elegida), de la más usada a la menos.
-const catsUsed = L => { const n = {}; for (const d of L) n[d.category] = (n[d.category] || 0) + 1; return CATS.filter(c => n[c[0]] || c[0] === cat).sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0)); };
-function renderChips(L) {
-  const list = [['all', 'Todas']].concat(catsUsed(L)), key = list.map(c => c[0]).join(',');
-  const box = $('chips'); if (box.dataset.k === key) { for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat); return; }
-  box.dataset.k = key; box.innerHTML = list.map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === cat) + '">' + c[1] + '</button>').join('');
+const chipIco = k => k === 'all' ? '<span class="ci">🏷️</span>' : '<span class="ci">' + (window.CZ.ICON[k] || window.CZ.ICON.otros) + '</span>';
+function renderChips() {
+  const box = $('chips');
+  if (!box.dataset.k) { box.dataset.k = '1'; box.innerHTML = [['all', 'Todas']].concat(CATS).map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === cat) + '">' + chipIco(c[0]) + c[1] + '</button>').join(''); }
+  for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat);
 }
 function renderFilters() {
   const L = deals.filter(live);
-  renderChips(L);
+  renderChips();
   const count = f => L.filter(f).length;
   const stores = {}; for (const d of L) { const s = storeOf(d); stores[s] = (stores[s] || 0) + 1; }
   const opt = (group, val, label, n, on) => '<button type="button" class="fopt" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (n !== null ? '<small>' + n + '</small>' : '') + '</button>';
@@ -103,7 +110,7 @@ function renderFilters() {
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
-    sec('🗂️ Categorías', [['all', 'Todas']].concat(catsUsed(L)).map(c => opt('cat', c[0], c[1], c[0] === 'all' ? L.length : count(d => d.category === c[0]), cat === c[0])).join('')) +
+    sec('🗂️ Categorías', [['all', 'Todas']].concat(CATS).map(c => { const n = c[0] === 'all' ? L.length : count(d => d.category === c[0]); return n || c[0] === cat || c[0] === 'all' ? opt('cat', c[0], c[1], n, cat === c[0]) : ''; }).join('') + (CATS.some(c => !count(d => d.category === c[0])) ? '<small class="fnote">Las categorías sin promociones están arriba, en el menú.</small>' : '')) +
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
@@ -239,15 +246,28 @@ async function loadFlyers() {
 }
 renderFlyers();
 
+// Encabezado de la categoría elegida.
+function catHead(n) {
+  let h = $('cathead');
+  if (!h) { h = document.createElement('div'); h.id = 'cathead'; h.className = 'cathead'; document.querySelector('.shop-main').prepend(h); }
+  if (cat === 'all') { h.hidden = true; return; }
+  h.hidden = false;
+  h.innerHTML = '<span class="ch-ico">' + (window.CZ.ICON[cat] || window.CZ.ICON.otros) + '</span><div><small>Categoría</small><h2>' + esc(catName(cat)) + '</h2><span>' + (n === 1 ? '1 promoción' : n + ' promociones') + '</span></div><button type="button" class="btn alt" data-allcats>← Todas las ofertas</button>';
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-allcats]')) setCat('all'); });
 function render() {
   const q = $('q').value.trim().toLowerCase();
   const v = deals.filter(d => live(d) && (cat === 'all' || d.category === cat) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
   const s = $('sort').value;
   v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : s === 'top' ? (a, b) => score(b) - score(a) : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
   $('count').textContent = v.length === 1 ? '1 promoción' : v.length + ' promociones';
+  document.body.classList.toggle('catmode', cat !== 'all');
+  catHead(v.length);
   renderFilters();
   const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
-  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
+  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : cat !== 'all' && !deals.some(d => live(d) && d.category === cat)
+    ? '<div class="empty catempty"><span class="ce-ico">' + (window.CZ.ICON[cat] || window.CZ.ICON.otros) + '</span><b>Todavía no hay promociones de ' + esc(catName(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
+    : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
   renderRecent();
 }
 

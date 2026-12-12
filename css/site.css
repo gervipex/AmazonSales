@@ -639,3 +639,26 @@ input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s eas
 .pd-card.fit{--box:400px;padding:0;overflow:hidden;aspect-ratio:var(--ar);width:min(100%,calc(var(--box) * var(--ar)));height:auto;max-height:var(--box)}
 .pd-card.fit img{width:100%;height:100%;object-fit:cover;display:block}
 @media(max-width:760px){.pd-card.fit{--box:calc(min(40dvh,300px) - 36px);padding:0}}
+/* Menú de categorías con íconos */
+.chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip .ci{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#ffffff1f;font-size:13px}
+.chip .ci svg{width:16px;height:16px}
+.chip[aria-pressed=true] .ci{background:color-mix(in srgb,var(--band) 10%,transparent)}
+.chips{scroll-behavior:smooth;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+/* Vista de una categoría: sin banners ni tira de destacados */
+body.catmode #hero,body.catmode #rails{display:none!important}
+body.catmode #v-pub.lift{margin-top:18px}
+.cathead{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--band2),var(--band));color:#fff;border-radius:18px;padding:16px 18px;margin-bottom:14px;box-shadow:0 10px 26px #24153433;animation:mup .3s ease both}
+.cathead[hidden]{display:none}
+.cathead .ch-ico{width:56px;height:56px;border-radius:16px;background:#fff;display:grid;place-items:center;flex:none}
+.cathead .ch-ico svg{width:38px;height:38px}
+.cathead>div{flex:1;min-width:0;display:grid}.cathead small{opacity:.7;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.cathead h2{font:700 24px/1.15 "Space Grotesk",sans-serif;margin:0}.cathead span{opacity:.85;font-size:14px}
+.cathead .btn.alt{background:#ffffff1a;color:#fff;border-color:#ffffff40;white-space:nowrap}
+.catempty{display:grid;justify-items:center;gap:8px;text-align:center;padding:40px 20px;grid-column:1/-1}
+.catempty .ce-ico{width:90px;height:90px;border-radius:24px;background:var(--soft);display:grid;place-items:center;animation:mpop .5s ease}
+.catempty .ce-ico svg{width:60px;height:60px}.catempty b{font-size:18px}.catempty span{color:var(--mute)}
+.fnote{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+@keyframes mup{from{opacity:0;transform:translateY(12px)}}
+@keyframes mpop{0%{transform:scale(0)}70%{transform:scale(1.1)}}
+@media(max-width:600px){.cathead{flex-wrap:wrap}.cathead .btn.alt{width:100%}}
