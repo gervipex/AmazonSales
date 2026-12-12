@@ -401,3 +401,20 @@ dialog::backdrop{background:#0008}
 .hero-grid .rtabs{flex:1;min-width:0}
 @media(max-width:1180px){.hero-grid .fly h1,.hero-grid .fly h2{font-size:clamp(24px,3.8vw,40px)}}
 .hero-grid .rtabs button{padding:0 9px;font-size:12.5px}.hero-grid .rlink{font-size:13px;white-space:nowrap}@media(max-width:1400px) and (min-width:1181px){.hero-grid .rlink{display:none}}
+/* banners uno debajo del otro dentro de la franja morada, y la tienda flotando debajo */
+.hero{background:linear-gradient(180deg,var(--band2),#2a1840)!important}
+.hero .wrap.hero-grid{grid-template-columns:minmax(0,1fr)!important;gap:14px;padding-block:clamp(14px,2vw,22px) clamp(22px,2.6vw,32px)}
+.hero-grid .fly{min-height:clamp(230px,19vw,280px)}
+.hero-grid .fly h1,.hero-grid .fly h2{font-size:clamp(26px,3vw,44px)}
+.hero-grid .rails{padding:12px 16px 8px}
+.hero-grid .rails-head{flex-wrap:nowrap}
+.hero-grid .rlink{display:inline-flex!important}
+.hero-grid .rtabs button{padding:0 13px;font-size:13.5px}
+.hero-grid .rails .mdeal{flex-basis:clamp(150px,11vw,178px)}
+@media(max-width:760px){.hero-grid .rlink{display:none!important}.hero-grid .rails{padding:10px 10px 6px}}
+.lift{margin-top:clamp(20px,2.4vw,32px)!important}
+@media(max-width:760px){.lift{margin-top:18px!important}}
+.bar,.filters,.deal,.recent,.cta{box-shadow:0 2px 4px #24153410,0 10px 26px #2415341f}
+.deal:hover{box-shadow:0 4px 8px #24153414,0 16px 36px #2415342e}
+.bar,.filters{border-color:transparent}
+@media(max-width:760px){.hero-grid .fly{grid-template-columns:minmax(0,1fr)!important}.hero-grid .fly h1,.hero-grid .fly h2{font-size:27px}}
