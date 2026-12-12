@@ -538,3 +538,21 @@ if (db) {
   setInterval(() => { if (document.visibilityState === 'visible' && !openId) loadStats().then(render); }, 60000);
 }
 }
+// Mientras haya una ventana abierta (detalle, comentarios o compartir), la página de atrás no se mueve.
+{
+  const dls = ['pdlg', 'cmdlg', 'shdlg'].map(id => document.getElementById(id)).filter(Boolean);
+  let locked = false, y = 0;
+  const sync = () => {
+    const any = dls.some(d => d.open);
+    if (any && !locked) {
+      locked = true; y = scrollY;
+      Object.assign(document.body.style, { position: 'fixed', top: -y + 'px', left: '0', right: '0', width: '100%' });
+    } else if (!any && locked) {
+      locked = false;
+      Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
+      scrollTo(0, y);
+    }
+  };
+  const mo = new MutationObserver(sync);
+  for (const d of dls) { mo.observe(d, { attributes: true, attributeFilter: ['open'] }); d.addEventListener('close', sync); }
+}
