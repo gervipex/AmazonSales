@@ -13,7 +13,7 @@
   const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { storage: store, persistSession: true, autoRefreshToken: true } }) : null;
 
   const CATS = [
-    ['tec', 'Tecnología'], ['cel', 'Celulares y accesorios'], ['compu', 'Computación'], ['audio', 'Audio y audífonos'], ['gamer', 'Videojuegos'],
+    ['tec', 'Tecnología'], ['cel', 'Celulares y accesorios'], ['compu', 'Computación'], ['audio', 'Audio y audífonos'], ['gamer', 'Videojuegos y gaming'],
     ['hogar', 'Hogar y cocina'], ['electro', 'Electrodomésticos'], ['herram', 'Herramientas'], ['jardin', 'Jardín y exteriores'],
     ['belleza', 'Belleza'], ['maquillaje', 'Maquillaje'], ['facial', 'Cuidado facial'], ['capilar', 'Cuidado capilar'], ['manos', 'Cuidado de manos y uñas'], ['personal', 'Cuidado personal'], ['perfumes', 'Perfumes'],
     ['moda', 'Ropa y calzado'], ['bolsos', 'Bolsos y accesorios'], ['joyas', 'Joyería y relojes'],
