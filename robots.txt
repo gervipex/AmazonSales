@@ -1,2 +1,6 @@
 User-agent: *
+Allow: /
 Disallow: /admin
+Disallow: /admin.html
+
+Sitemap: https://gervipex.github.io/ofertix/sitemap.xml

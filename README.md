@@ -62,7 +62,7 @@ La clave publishable es pública por diseño: lo que protege los datos son las r
 
 Desde ese momento, cada cambio que se guarde en la rama `main` se publica solo.
 
-**¿Ya la publicaste con GitHub Pages?** También funciona. Tu dirección es `https://gervipex.github.io/AmazonSales/` y el panel queda en `https://gervipex.github.io/AmazonSales/admin`. Usa esas direcciones en el paso 2. Ten en cuenta que GitHub Pages ignora el archivo `_headers`, así que pierdes esas protecciones extra del navegador. Por eso Cloudflare Pages sigue siendo la opción recomendada.
+**¿Ya la publicaste con GitHub Pages?** También funciona. Tu dirección es `https://gervipex.github.io/ofertix/` y el panel queda en `https://gervipex.github.io/ofertix/admin`. Usa esas direcciones en el paso 2. Ten en cuenta que GitHub Pages ignora el archivo `_headers`, así que pierdes esas protecciones extra del navegador. Por eso Cloudflare Pages sigue siendo la opción recomendada.
 
 Mientras no conectes Supabase, la tienda funciona en **modo demostración**: muestra promociones de ejemplo y una franja amarilla arriba avisándolo.
 

@@ -130,7 +130,7 @@ $('sort').addEventListener('change', render);
 function applySettings() {
   for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site;
   if (usingDefaults) { flyers = defaultFlyers(); renderFlyers(); }
-  document.title = settings.site;
+  document.title = (settings.site || 'Ofertix') + ' · Ofertas y códigos de descuento de Amazon en Colombia';
 }
 
 // ---------- Flyers de la portada ----------
@@ -421,12 +421,15 @@ function openDetail(id) {
   const d = deals.find(x => x.id === id); if (!d) return;
   detId = id; $('pd-body').innerHTML = detail(d);
   requestAnimationFrame(descClamp);
+  if (!baseTitle) baseTitle = document.title; document.title = d.title + ' · ' + (settings.site || 'Ofertix');
   const dl = $('pdlg'); dl.classList.remove('closing');
   if (!dl.open) dl.showModal();
   $('pd-body').scrollTop = 0;
 }
+let baseTitle = '';
 function closeDetail(now) {
   const dl = $('pdlg'); if (!dl.open) return;
+  if (baseTitle) document.title = baseTitle;
   if (now || still) { dl.close(); return; }
   dl.classList.add('closing'); setTimeout(() => { dl.classList.remove('closing'); dl.close(); }, 220);
 }

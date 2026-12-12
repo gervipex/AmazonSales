@@ -235,7 +235,7 @@ async function importLink() {
   if (!err && (!r || !r.ok)) err = (r && r.error) || 'parse';
   if (err) {
     const M = {
-      nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/amazonsales/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
+      nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/ofertix/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
       blocked: 'Esa página no deja leer sus datos desde un servidor. Llena los campos a mano.',
       fetch: 'No se pudo abrir esa página. Revisa el link o intenta de nuevo.',
       timeout: 'La página tardó demasiado. Intenta de nuevo.',
@@ -376,7 +376,7 @@ function renderAdmin() {
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     $('migr').hidden = !miss.length;
-    $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/amazonsales/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
+    $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/ofertix/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
     const soon = pub.filter(d => d.expires_on).sort((a, b) => daysLeft(a.expires_on) - daysLeft(b.expires_on)).slice(0, 4);
