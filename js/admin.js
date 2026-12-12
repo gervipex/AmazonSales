@@ -95,7 +95,7 @@ async function loadAll() {
   const q = [
     db.from('deals').select('*').order('created_at', { ascending: false }).limit(1000),
     db.from('activity').select('*').order('at', { ascending: false }).limit(150),
-    db.from('settings').select('site,tagline,require_review,show_prices,affiliate_tag').eq('id', 1).maybeSingle(),
+    window.CZ.getSettings(),
     db.from('profiles').select('*').order('created_at')
   ];
   if (isAdmin()) q.push(db.from('invitations').select('*').order('created_at', { ascending: false }));
@@ -148,7 +148,16 @@ function boot() {
 
 /* ---------- Publicar / editar ---------- */
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
-const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; };
+let adminRate = null;
+const copHint = async () => {
+  const w = $('a-was').value, n = $('a-now').value; if (w === '' && n === '') { $('a-cop').textContent = ''; return; }
+  if (settings.currency === 'usd' || settings.noCurrency) { $('a-cop').textContent = ''; return; }
+  adminRate = adminRate || await window.CZ.copRate(settings);
+  if (!adminRate) return;
+  $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
+};
+$('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
+const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -227,7 +236,12 @@ function renderAdmin() {
     $('inv-wrap').hidden = !invites.length;
     $('inv-list').innerHTML = invites.length ? invites.map(i => '<li><span><b>' + esc(i.name || i.email) + '</b> ' + esc(i.email) + ' · ' + ROLE[i.role] + '</span><button class="linkbtn" data-uninv="' + esc(i.email) + '">Cancelar</button></li>').join('') : '<li><span class="meta">No hay invitaciones pendientes.</span></li>';
   }
-  if (sec === 'cfg') { $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices; }
+  if (sec === 'cfg') { $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices;
+    $('c-cur').value = settings.currency || 'cop'; $('c-auto').checked = settings.cop_auto !== false; $('c-rate').value = Math.round(settings.cop_rate || 4000);
+    for (const id of ['c-cur', 'c-auto', 'c-rate']) $(id).disabled = !!settings.noCurrency;
+    $('c-rate-hint').textContent = settings.noCurrency ? 'falta activar: corre supabase/precios.sql en Supabase › SQL Editor' : 'se usa si apagas la automática o si no se puede consultar';
+    window.CZ.fetchRate().then(r => { if (r && !settings.noCurrency) $('c-rate-hint').textContent = 'tasa de hoy: 1 USD = $' + Math.round(r).toLocaleString('es-CO') + ' COP. La fija se usa si apagas la automática'; });
+  }
   if (sec === 'me') renderMfa();
 }
 $('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin);
@@ -259,7 +273,7 @@ $('app').addEventListener('click', async e => {
   const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
   const b = e.target.closest('[data-a]'); if (!b) return;
   const d = deals.find(x => x.id === b.dataset.id); if (!d) return; const a = b.dataset.a;
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };
@@ -364,6 +378,7 @@ async function renderMfa() {
 $('fc').addEventListener('submit', async e => {
   e.preventDefault();
   const v = { site: $('c-site').value.trim() || 'Ofertix', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: $('c-price').checked, updated_at: new Date().toISOString() };
+  if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
 });
 $('b-copy').addEventListener('click', async () => {

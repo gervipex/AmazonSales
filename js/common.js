@@ -52,7 +52,7 @@
     '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
     '<label>Link de la promoción<input id="' + p + '-link" type="url" required placeholder="https://..."></label>' +
     '<label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label>' +
-    '<div class="row"><label>Precio antes <small>opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Precio ahora <small>opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal"></label></div>' +
+    '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
     '<label>Descripción corta <small>opcional</small><textarea id="' + p + '-desc" maxlength="300"></textarea></label>' +
     (withImage ? '<label>Imagen <small>opcional, JPG o PNG</small><input id="' + p + '-img" type="file" accept="image/*"></label>' : '') + (extra || '') +
@@ -90,5 +90,31 @@
     return m;
   };
 
-  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError };
+  // Ajustes de la página. Si la base todavía no tiene las columnas de moneda, usa las básicas.
+  const BASE_COLS = 'site,tagline,require_review,show_prices,affiliate_tag';
+  const getSettings = async () => {
+    let r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate').eq('id', 1).maybeSingle();
+    if (r.error) { r = await db.from('settings').select(BASE_COLS).eq('id', 1).maybeSingle(); if (r.data) r.data.noCurrency = true; }
+    return r;
+  };
+  // Tasa de dólar a peso: la del día (se guarda 6 horas en el navegador) o la fija de Ajustes.
+  const fetchRate = async () => {
+    try { const c = JSON.parse(localStorage.getItem('ofx-rate') || 'null'); if (c && c.rate > 1000 && Date.now() - c.t < 216e5) return c.rate; } catch (e) {}
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+      const j = await (await fetch('https://open.er-api.com/v6/latest/USD', { signal: ctl.signal })).json(); clearTimeout(tm);
+      const r = j && j.rates && Number(j.rates.COP);
+      if (r > 1000 && r < 20000) { try { localStorage.setItem('ofx-rate', JSON.stringify({ rate: r, t: Date.now() })); } catch (e) {} return r; }
+    } catch (e) {}
+    return null;
+  };
+  const copRate = async s => {
+    if (!s || s.currency === 'usd' || s.noCurrency) return null;
+    const fixed = Number(s.cop_rate) || 4000;
+    if (s.cop_auto === false) return fixed;
+    return (await fetchRate()) || fixed;
+  };
+  const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+
+  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, getSettings, copRate, fetchRate, cop };
 })();

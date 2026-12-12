@@ -1,8 +1,9 @@
 // Tienda pública: muestra las promociones publicadas y recibe envíos de visitantes.
 {
+const { getSettings, copRate, cop } = window.CZ;
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
 let deals = [], settings = { site: 'Ofertix', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
-let cat = 'all';
+let cat = 'all', RATE = null;
 let stats = {}, mine = new Set(), recent = [], openId = null;
 const st = id => stats[id] || (stats[id] = { likes: 0, ok: 0, ko: 0, clicks: 0, comments: 0 });
 // Cada navegador tiene un identificador al azar para recordar sus "me gusta" (no es una cuenta).
@@ -40,7 +41,7 @@ const DEMO = [
 ];
 if (!ready) {
   deals = DEMO;
-  settings.show_prices = true;
+  settings.show_prices = true; settings.currency = 'cop'; settings.cop_auto = true; settings.cop_rate = 4000;
   const n = document.createElement('div');
   n.className = 'demo';
   n.innerHTML = '<div class="wrap">Modo demostración: estas promociones son ejemplos. Conecta Supabase en <b>js/config.js</b> (ver README) para publicar las tuyas.</div>';
@@ -81,6 +82,12 @@ function render() {
   renderRecent();
 }
 
+function priceHTML(d, p) {
+  if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
+  return '<div class="price"><span class="now">' + cop(d.price_now, RATE) + '</span><span class="cur">COP</span>' + (p ? '<span class="was">' + cop(d.price_was, RATE) + '</span>' : '') +
+    '<span class="usd" title="Convertido con 1 USD = ' + '$' + Math.round(RATE).toLocaleString('es-CO') + ' COP aprox.">≈ ' + money(d.price_now) + '</span></div>';
+}
+
 function card(d, isHot) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = settings.show_prices;
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && Date.now() - new Date(d.published_at) < 1728e5;
@@ -89,7 +96,7 @@ function card(d, isHot) {
     '<div class="pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') +
     '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
     '<div class="body"><span class="cat">' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3>' + esc(d.title) + '</h3>' + (d.description ? '<p class="desc">' + esc(d.description) + '</p>' : '') +
-    (showP && d.price_now !== null ? '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>' : '') +
+    (showP && d.price_now !== null ? priceHTML(d, p) : '') +
     '<span class="exp ' + ec + '">' + et + '</span>' +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
@@ -253,12 +260,13 @@ async function loadRecent() {
 }
 
 async function load() {
-  if (!db) { render(); return focusHash(); }
+  if (!db) { RATE = await copRate(settings); render(); return focusHash(); }
   const [s, d] = await Promise.all([
-    db.from('settings').select('site,tagline,require_review,show_prices,affiliate_tag').eq('id', 1).maybeSingle(),
+    getSettings(),
     db.from('deals').select('id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at').eq('status', 'pub').order('published_at', { ascending: false }).limit(500)
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
+  RATE = settings.show_prices ? await copRate(settings) : null;
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
