@@ -441,3 +441,13 @@ dialog::backdrop{background:#0008}
 #v-pub>.rails .mnav{top:50%;width:32px;height:32px;font-size:20px}
 @media(hover:none){#v-pub>.rails .mfoot{flex-wrap:nowrap}#v-pub>.rails .mgo{position:static;opacity:1;flex:none;min-height:28px;padding:0 10px;margin-left:6px}}
 @media(max-width:760px){#v-pub>.rails{padding:8px 8px 2px}#v-pub>.rails .mdeal{flex-basis:250px}#v-pub>.rails .rlink{display:none}}
+/* fuego en descuentos de más del 50% */
+.off.fire{background:linear-gradient(135deg,#ff7a1a,#e8293f);box-shadow:0 0 0 3px #ff7a1a40,0 4px 14px #e8293f66;display:inline-flex;align-items:center;gap:3px}
+.flame{font-style:normal;display:inline-block;transform-origin:50% 90%;animation:flick 1.1s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.flame{animation:none}}
+.mpct .flame{margin-right:2px}
+.cat .store{color:var(--ink);font-weight:700}
+/* menú lateral limpio, sin barra de desplazamiento visible */
+.filters{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.filters::-webkit-scrollbar{display:none;width:0;height:0}

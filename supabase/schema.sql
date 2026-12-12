@@ -542,5 +542,10 @@ begin
   end if;
 end $$;
 
+-- ============ Tienda de cada promoción ============
+alter table public.deals add column if not exists store text not null default '' check (char_length(store) <= 40);
+-- Las promociones que ya existen con link de Amazon quedan marcadas como Amazon.
+update public.deals set store = 'Amazon' where store = '' and link ~* '^https?://([a-z0-9-]+\.)*(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)(/|$)';
+
 -- ============ Tu correo de dueño (cámbialo antes de correr) ============
 update public.settings set owner_email = 'gervipexgamer@gmail.com' where id = 1 and owner_email in ('', 'gervipexgamer@gmail.com');

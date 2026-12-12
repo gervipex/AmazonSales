@@ -8,12 +8,13 @@ let cat = 'all', RATE = null;
 let fStore = '', fOff = 0, fCode = '', fExp = '';
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
 const storeOf = d => {
+  if (d.store && d.store.trim()) return d.store.trim();
   let h = ''; try { h = new URL(d.link).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return 'Otra tienda'; }
   if (h === 'a.co' || h === 'amzn.to') return 'Amazon';
   const k = Object.keys(STORES).find(k => h === k || h.startsWith(k + '.') || h.includes('.' + k + '.'));
   if (k) return STORES[k];
   const parts = h.split('.'); const base = parts.length > 2 && parts[parts.length - 2].length <= 3 ? parts[parts.length - 3] : parts[parts.length - 2] || h;
-  return base.charAt(0).toUpperCase() + base.slice(1);
+  return base && base.length > 2 ? base.charAt(0).toUpperCase() + base.slice(1) : 'Otra tienda';
 };
 let stats = {}, mine = new Set(), recent = [], openId = null;
 const st = id => stats[id] || (stats[id] = { likes: 0, ok: 0, ko: 0, clicks: 0, comments: 0 });
@@ -46,7 +47,7 @@ const DEMO = [
   { id: 'd1', title: 'Audífonos inalámbricos con cancelación de ruido', link: 'https://www.amazon.com/', code: 'SONIDO15', price_was: 89.99, price_now: 54.99, category: 'tec', expires_on: day(2), description: 'Hasta 30 horas de batería.', image_url: '', published_at: '6' },
   { id: 'd2', title: 'Cafetera de goteo programable 12 tazas', link: 'https://www.amazon.com/', code: '', price_was: 59.99, price_now: 39.99, category: 'hogar', expires_on: day(9), description: '', image_url: '', published_at: '5' },
   { id: 'd3', title: 'Set de mancuernas ajustables 2 a 10 kg', link: 'https://www.amazon.com/', code: 'FIT20', price_was: 120, price_now: 96, category: 'dep', expires_on: null, description: 'Aplica el código al pagar.', image_url: '', published_at: '4' },
-  { id: 'd4', title: 'Bloques de construcción 500 piezas', link: 'https://www.amazon.com/', code: '', price_was: 34.99, price_now: 24.49, category: 'jug', expires_on: day(1), description: '', image_url: '', published_at: '3' },
+  { id: 'd4', title: 'Bloques de construcción 500 piezas', link: 'https://www.amazon.com/', code: '', price_was: 34.99, price_now: 15.99, category: 'jug', expires_on: day(1), description: '', image_url: '', published_at: '3' },
   { id: 'd5', title: 'Kit de cuidado facial con sérum y crema', link: 'https://www.amazon.com/', code: 'PIEL10', price_was: 42, price_now: 29.9, category: 'belleza', expires_on: day(14), description: '', image_url: '', published_at: '2' },
   { id: 'd6', title: 'Chaqueta impermeable unisex', link: 'https://www.amazon.com/', code: '', price_was: 75, price_now: 45, category: 'moda', expires_on: null, description: 'Varias tallas.', image_url: '', published_at: '1' }
 ];
@@ -146,7 +147,7 @@ function mini(d) {
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
       (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '<span class="mcode none">✓ No necesita código</span>') +
-      '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + '</span>' + (p ? '<span class="mpct">' + p + '%</span>' : '') +
+      '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
       '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
 function renderFlyers() {
@@ -245,9 +246,9 @@ function card(d, isHot) {
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && Date.now() - new Date(d.published_at) < 1728e5;
   const votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
-    '<div class="pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') +
+    '<div class="pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
     '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
-    '<div class="body"><span class="cat">' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
+    '<div class="body"><span class="cat"><b class="store">' + esc(storeOf(d)) + '</b> · ' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     (showP && d.price_now !== null ? priceHTML(d, p) : '') +
     '<span class="exp ' + ec + '">' + et + '</span>' +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
@@ -358,7 +359,7 @@ function detail(d) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   const price = settings.show_prices && d.price_now !== null ? priceHTML(d, p) : '';
   return '<div class="pd" data-id="' + esc(d.id) + '">' +
-    '<div class="pd-pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') + '</div>' +
+    '<div class="pd-pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') + '</div>' +
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
     (d.description ? '<p class="pd-desc">' + esc(d.description) + '</p>' : '') +
@@ -460,7 +461,12 @@ async function load() {
   if (!db) { RATE = await copRate(settings); render(); renderFlyers(); return focusHash(); }
   const [s, d] = await Promise.all([
     getSettings(),
-    db.from('deals').select('id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at').eq('status', 'pub').order('published_at', { ascending: false }).limit(500)
+    (async () => {
+      const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
+      const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
+      const r = await q(base + ',store');
+      return r.error && window.CZ.noStoreCol(r.error) ? q(base) : r;
+    })()
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
   RATE = settings.show_prices ? await copRate(settings) : null;
@@ -492,7 +498,7 @@ $('envbox').addEventListener('submit', async e => {
   if (!db) { $('e-err').textContent = 'Modo demostración: el envío no se guarda hasta conectar Supabase.'; return; }
   d.submitted_by = $('e-by').value.trim();
   $('e-save').disabled = true;
-  const { error } = await db.from('deals').insert(d);
+  const { error } = await window.CZ.saveDeal(x => db.from('deals').insert(x), d);
   $('e-save').disabled = false;
   if (error) { $('e-err').textContent = humanError(error); return; }
   const auto = !settings.require_review;

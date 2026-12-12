@@ -182,8 +182,8 @@ $('fa').addEventListener('submit', async e => {
     const f = $('a-img').files[0];
     if (f) d.image_url = await uploadImage(f);
     let r;
-    if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await db.from('deals').update(d).eq('id', editing); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
-    else { d.status = 'pub'; r = await db.from('deals').insert(d); if (!r.error) toast('Promoción publicada'); }
+    if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
+    else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x), d); if (!r.error) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     resetA(); await loadAll(); go('pro');
   } catch (er) { $('a-err').textContent = humanError(er); }
@@ -201,7 +201,7 @@ const actions = d => {
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
-  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
+  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
 };
 const socLine = d => { const x = dstats[d.id]; return x && (+x.likes || +x.comments || +x.clicks || +x.ok || +x.ko) ? '<span class="meta">♥ ' + x.likes + ' · 💬 ' + x.comments + ' · ' + x.clicks + ' clics' + (+x.ok || +x.ko ? ' · Código: 👍 ' + x.ok + ' 👎 ' + x.ko : '') + '</span>' : ''; };
 const emptyBox = t => '<div class="empty">' + t + '</div>';
