@@ -5,7 +5,9 @@ const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, w
 let deals = [], settings = { site: 'Ofertix', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 let cat = 'all', RATE = null;
 // Filtros del menú lateral.
-let fStore = '', fOff = 0, fCode = '', fExp = '';
+let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
+const shipTxt = window.CZ.shipTxt;
+const shipBadge = d => d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 Con costo de envío</span>' : '');
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
 const storeOf = d => {
   if (d.store && d.store.trim()) return d.store.trim();
@@ -44,8 +46,8 @@ const IC = {
 // Sin Supabase conectado, la página muestra estas promociones de ejemplo para ver el diseño.
 const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const DEMO = [
-  { id: 'd1', title: 'Audífonos inalámbricos con cancelación de ruido', link: 'https://www.amazon.com/', code: 'SONIDO15', price_was: 89.99, price_now: 54.99, category: 'tec', expires_on: day(2), description: 'Hasta 30 horas de batería.', image_url: '', published_at: '6' },
-  { id: 'd2', title: 'Cafetera de goteo programable 12 tazas', link: 'https://www.amazon.com/', code: '', price_was: 59.99, price_now: 39.99, category: 'hogar', expires_on: day(9), description: '', image_url: '', published_at: '5' },
+  { id: 'd1', title: 'Audífonos inalámbricos con cancelación de ruido', link: 'https://www.amazon.com/', code: 'SONIDO15', price_was: 89.99, price_now: 54.99, category: 'tec', expires_on: day(2), description: 'Hasta 30 horas de batería.', image_url: '', shipping: 'prime', published_at: '6' },
+  { id: 'd2', title: 'Cafetera de goteo programable 12 tazas', link: 'https://www.amazon.com/', code: '', price_was: 59.99, price_now: 39.99, category: 'hogar', expires_on: day(9), description: '', image_url: '', shipping: 'gratis', published_at: '5' },
   { id: 'd3', title: 'Set de mancuernas ajustables 2 a 10 kg', link: 'https://www.amazon.com/', code: 'FIT20', price_was: 120, price_now: 96, category: 'dep', expires_on: null, description: 'Aplica el código al pagar.', image_url: '', published_at: '4' },
   { id: 'd4', title: 'Bloques de construcción 500 piezas', link: 'https://www.amazon.com/', code: '', price_was: 34.99, price_now: 15.99, category: 'jug', expires_on: day(1), description: '', image_url: '', published_at: '3' },
   { id: 'd5', title: 'Kit de cuidado facial con sérum y crema', link: 'https://www.amazon.com/', code: 'PIEL10', price_was: 42, price_now: 29.9, category: 'belleza', expires_on: day(14), description: '', image_url: '', published_at: '2' },
@@ -77,6 +79,8 @@ const passes = d => {
   if (fOff && pct(d) < fOff) return false;
   if (fCode === 'si' && !d.code) return false;
   if (fCode === 'no' && d.code) return false;
+  if (fShip === 'free' && !['prime', 'gratis'].includes(d.shipping)) return false;
+  if (fShip === 'prime' && d.shipping !== 'prime') return false;
   if (fExp) { const n = window.CZ.daysLeft(d.expires_on); if (n === null || n > (fExp === 'hoy' ? 1 : 7)) return false; }
   return true;
 };
@@ -86,7 +90,7 @@ function renderFilters() {
   const stores = {}; for (const d of L) { const s = storeOf(d); stores[s] = (stores[s] || 0) + 1; }
   const opt = (group, val, label, n, on) => '<button type="button" class="fopt" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (n !== null ? '<small>' + n + '</small>' : '') + '</button>';
   const sec = (t, body) => '<div class="fsec"><h3>' + t + '</h3>' + body + '</div>';
-  const active = (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (cat !== 'all' ? 1 : 0);
+  const active = (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (fShip ? 1 : 0) + (cat !== 'all' ? 1 : 0);
   $('fcount').hidden = !active; $('fcount').textContent = active;
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
@@ -95,13 +99,14 @@ function renderFilters() {
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Descuento sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
+    (L.some(d => d.shipping) ? sec('🚚 Envío', [['', 'Cualquiera'], ['free', 'Envío gratis'], ['prime', 'Gratis con Prime']].map(o => opt('ship', o[0], o[1], o[0] === 'free' ? count(d => ['prime', 'gratis'].includes(d.shipping)) : o[0] === 'prime' ? count(d => d.shipping === 'prime') : null, fShip === o[0])).join('')) : '') +
     '<a class="fsend" href="#enviar">📣 ¿Viste una oferta?<b>Envíala aquí</b></a>';
 }
 $('fbody').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const g = b.dataset.g, v = b.dataset.v;
-  if (g === 'clear') { fStore = ''; fOff = 0; fCode = ''; fExp = ''; return setCat('all'); }
-  if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v;
+  if (g === 'clear') { fStore = ''; fOff = 0; fCode = ''; fExp = ''; fShip = ''; return setCat('all'); }
+  if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v; if (g === 'ship') fShip = v;
   if (g === 'cat') return setCat(v);
   toStore(); render();
 });
@@ -250,7 +255,7 @@ function card(d, isHot) {
     '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
     '<div class="body"><span class="cat"><b class="store">' + esc(storeOf(d)) + '</b> · ' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     (showP && d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '') +
-    '<span class="exp ' + ec + '">' + et + '</span>' +
+    '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '" title="Sí funcionó">👍 ' + x.ok + '</button>' +
@@ -363,7 +368,7 @@ function detail(d) {
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
     (d.description ? '<p class="pd-desc">' + esc(d.description) + '</p>' : '') +
-    '<span class="exp ' + ec + '">' + et + '</span>' +
+    '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
@@ -464,8 +469,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      const r = await q(base + ',store');
-      return r.error && window.CZ.noStoreCol(r.error) ? q(base) : r;
+      for (const extra of [',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }

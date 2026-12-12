@@ -221,6 +221,7 @@ function renderAdmin() {
     const miss = [];
     if (settings.noCurrency) miss.push(['precios.sql', 'precios en pesos']);
     if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
+    if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'flyers de la portada']);
     $('migr').hidden = !miss.length;

@@ -6,6 +6,8 @@
 
   const CATS = [['tec', 'Tecnología'], ['hogar', 'Hogar y cocina'], ['moda', 'Moda'], ['belleza', 'Belleza'], ['jug', 'Juguetes'], ['dep', 'Deportes'], ['otros', 'Otros']];
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
+  const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis con Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
+  const shipTxt = k => ({ prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
   const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length - 1])[1];
   const ICON = {
     tec: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="30" rx="4" fill="#33204a"/><rect x="14" y="16" width="36" height="22" rx="2" fill="#7fb2ff"/><path d="M4 46h56l-4 6H8z" fill="#33204a"/></svg>',
@@ -53,6 +55,7 @@
     '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
     '<label>Link de la promoción<input id="' + p + '-link" type="url" required placeholder="https://..."></label>' +
     '<div class="row"><label>Tienda<select id="' + p + '-store">' + STORES.map(s => '<option>' + s + '</option>').join('') + '</select></label><label id="' + p + '-store2-l" hidden>Nombre de la tienda<input id="' + p + '-store2" maxlength="40" placeholder="Ej. Tienda Pepe"></label></div>' +
+    '<label>Envío<select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label>' +
     '<label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
@@ -74,6 +77,7 @@
       category: $(p + '-cat').value,
       expires_on: $(p + '-exp').value || null,
       description: $(p + '-desc').value.trim(),
+      shipping: $(p + '-ship').value,
       store: $(p + '-store').value === 'Otra tienda' ? ($(p + '-store2').value.trim() || 'Otra tienda') : $(p + '-store').value
     };
   };
@@ -82,6 +86,7 @@
     for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
     if ($(p + '-img')) $(p + '-img').value = '';
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
+    $(p + '-ship').value = d.shipping || '';
     const s = d.store || 'Amazon', known = STORES.includes(s);
     $(p + '-store').value = known ? s : 'Otra tienda'; $(p + '-store2').value = known ? '' : s; $(p + '-store2-l').hidden = known;
   };
@@ -90,8 +95,13 @@
   // Muestra el campo de nombre cuando eligen "Otra tienda".
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
-  const noStoreCol = e => e && /store/i.test(e.message || '') && /column|schema/i.test(e.message || '');
-  const saveDeal = async (fn, d) => { let r = await fn(d); if (r.error && noStoreCol(r.error)) { const x = Object.assign({}, d); delete x.store; r = await fn(x); } return r; };
+  // Si la base todavía no tiene las columnas "store" o "shipping", guarda sin ellas.
+  const noStoreCol = e => e && /store|shipping/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const saveDeal = async (fn, d) => {
+    let r = await fn(d), x = Object.assign({}, d);
+    for (const k of ['shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
+    return r;
+  };
   const humanError = e => {
     const m = (e && (e.message || e.error_description)) || String(e);
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
@@ -130,5 +140,5 @@
   };
   const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
 
-  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, noStoreCol, STORES, getSettings, copRate, fetchRate, cop };
+  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop };
 })();

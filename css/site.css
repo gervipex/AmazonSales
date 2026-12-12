@@ -457,3 +457,6 @@ dialog::backdrop{background:#0008}
 textarea.desc-in{min-height:160px;line-height:1.5}
 .counter{justify-self:end;font-weight:400}
 .pd-desc{max-height:none}
+.ship{justify-self:start;align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:#0b6b5c;background:light-dark(#e2f6f1,#0f2f29);border-radius:999px;padding:3px 10px}
+.ship.cost{color:var(--mute);background:var(--soft)}
+.mship{font-size:11px;font-weight:700;color:#0b6b5c}
