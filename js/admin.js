@@ -211,7 +211,7 @@ function boot() {
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
 /* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
 $('fa').querySelector('h2').insertAdjacentHTML('afterend', '<div class="imp" id="imp"><div class="imp-h"><span class="imp-bolt" aria-hidden="true">⚡</span><div><b>Importar desde un enlace</b><small>Pega el link de compartir de ofertu u otra página de ofertas y llenamos el formulario.</small></div></div>' +
-  '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button></div><div id="imp-out" aria-live="polite"></div></div>');
+  '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button><button type="button" class="btn alt" id="imp-clr" title="Vaciar el link y el formulario">🧹 Limpiar</button></div><div id="imp-out" aria-live="polite"></div></div>');
 const IMP_STEPS = ['Abriendo la página…', 'Buscando título y foto…', 'Leyendo precios y código…', 'Convirtiendo pesos a dólares…'];
 let impT = null, impBusy = false;
 const flash = id => { const el = $(id); if (!el) return; el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled'); };
@@ -278,6 +278,21 @@ async function importLink() {
     (isAmz ? '' : '<p class="imp-msg warn">👉 Ahora pega en <b>Link de la promoción</b> tu link de Amazon con tu ID de afiliado.</p>');
   if (!isAmz) { flash('a-link'); $('a-link').classList.add('need'); }
 }
+// Limpiar: vacía el link y lo que se llenó, para meter otra oferta sin recargar.
+function clearImport(keepFocus) {
+  impBusy = false; clearInterval(impT);
+  if (!editing) resetA();
+  else {
+    for (const id of ['a-title', 'a-link', 'a-code', 'a-coff', 'a-was', 'a-now', 'a-imgurl', 'a-desc']) if ($(id)) $(id).value = '';
+    $('a-ship').value = ''; $('a-store').value = 'Amazon'; $('a-store2').value = ''; $('a-store2-l').hidden = true;
+    window.CZ.imgPreview('a'); $('a-calc').hidden = true; $('a-cop').textContent = ''; $('a-link').classList.remove('need');
+  }
+  $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('imp').classList.remove('busy'); $('imp-go').disabled = false;
+  if ($('a-desc-n')) $('a-desc-n').textContent = '0 / 2000';
+  if (keepFocus) $('imp-url').focus();
+}
+$('imp-clr').addEventListener('click', () => { clearImport(true); toast('Formulario limpio'); });
+$('imp-url').addEventListener('input', () => { if (!$('imp-url').value.trim() && $('imp-out').innerHTML) clearImport(true); });
 $('imp-go').addEventListener('click', importLink);
 $('imp-url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importLink(); } });
 $('imp-url').addEventListener('paste', () => setTimeout(importLink, 60));
