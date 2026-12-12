@@ -474,3 +474,6 @@ textarea.desc-in{min-height:160px;line-height:1.5}
 .imgprev img{width:100%;height:100%;object-fit:contain;background:#fff}
 .imgprev .bad{color:var(--hot)}
 .spacer{margin-top:auto}
+/* detalle y ventanas sin barra de desplazamiento visible (siguen desplazándose) */
+.sheet-body,.cm-list,.sheet,.cmdlg,.shdlg{scrollbar-width:none;-ms-overflow-style:none}
+.sheet-body::-webkit-scrollbar,.cm-list::-webkit-scrollbar,.sheet::-webkit-scrollbar,.cmdlg::-webkit-scrollbar,.shdlg::-webkit-scrollbar{display:none;width:0;height:0}
