@@ -110,6 +110,9 @@ $('fbody').addEventListener('click', e => {
   if (g === 'cat') return setCat(v);
   toStore(); render();
 });
+// El menú lateral se queda justo debajo del encabezado, mida lo que mida.
+const setHdr = () => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
+setHdr(); addEventListener('resize', setHdr);
 $('ftoggle').addEventListener('click', () => { const o = $('filters').classList.toggle('open'); $('ftoggle').setAttribute('aria-expanded', o); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
 $('scat').addEventListener('change', e => setCat(e.target.value));
