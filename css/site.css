@@ -528,3 +528,13 @@ textarea.desc-in{min-height:160px;line-height:1.5}
 .pulse{animation:igpulse 1s ease-in-out 3}
 @keyframes igpulse{50%{transform:scale(1.06);box-shadow:0 0 0 6px #dd2a7b44}}
 @media(max-width:720px){.igb-step{grid-template-columns:1fr}.igb-cv{max-width:230px;margin:auto}}
+/* Calculadora del descuento del código */
+.calc{border:1px dashed var(--line);background:var(--soft);border-radius:12px;padding:10px 14px;display:grid;gap:6px;font-size:14px}
+.calc[hidden]{display:none}
+.calc div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.calc span{color:var(--mute)}.calc .minus{color:var(--hot)}
+.calc .fin{border-top:1px solid var(--line);padding-top:6px}.calc .fin b{font-size:17px;color:var(--ok)}
+.calc .tot b{color:var(--hot)}.calc .tip{color:var(--mute);font-style:italic}
+.autofill{margin-top:-6px}.autofill[hidden]{display:none}
+.price .withcode{font-size:12px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-radius:999px;padding:2px 8px;align-self:center}
+.pwrow select{flex:0 0 84px;width:84px}.pwrow input[type=number]{flex:1 1 auto;min-width:0;width:auto}

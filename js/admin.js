@@ -5,6 +5,7 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
+let igOk = true, igShared = new Set();
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 
 if (!ready) { $('boot').hidden = true; $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
@@ -107,8 +108,10 @@ async function loadAll() {
     db.from('comments').select('id,deal_id,name,body,hidden,created_at').order('created_at', { ascending: false }).limit(300),
     db.rpc('deal_stats')
   ]).catch(e => [{ error: e }, { error: e }]);
+  const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st], fl] = await Promise.all([Promise.all(q), soc, flq]);
+  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq]);
+  igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id));
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
@@ -161,10 +164,11 @@ const copHint = async () => {
   if (settings.currency === 'usd' || settings.noCurrency) { $('a-cop').textContent = ''; return; }
   adminRate = adminRate || await window.CZ.copRate(settings);
   if (!adminRate) return;
+  window.CZ.CALC.rate = adminRate; window.CZ.calcBox('a');
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
-const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -230,6 +234,7 @@ function renderAdmin() {
     if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
+    if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/amazonsales/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
@@ -284,7 +289,11 @@ $('com-list').addEventListener('click', async e => {
   }
 });
 
-$('ig-batch').addEventListener('click', () => window.IG && window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings));
+$('ig-batch').addEventListener('click', () => window.IG && window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, {
+  shared: igShared, ok: igOk,
+  mark: async id => { igShared.add(id); if (!igOk) return; const r = await db.from('ig_shares').upsert({ deal_id: id, shared_at: new Date().toISOString() }); if (r.error) toast(humanError(r.error)); },
+  unmark: async id => { igShared.delete(id); if (igOk) await db.from('ig_shares').delete().eq('deal_id', id); }
+}));
 const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();

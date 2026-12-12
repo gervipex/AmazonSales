@@ -111,7 +111,7 @@
         const save = rate ? CZ.cop(d.price_was - d.price_now, rate) : CZ.money(d.price_was - d.price_now); pill(c, W - M, y - 2, '💸 Ahorras ' + save, 30, '#0a7d43', '#fff', 24, 'right'); }
       y += was ? 60 : 10;
       font(c, '700', story ? 132 : 112); const now = priceTxt(d.price_now); c.fillStyle = T.price; c.save(); c.shadowColor = '#0005'; c.shadowBlur = 18; c.shadowOffsetY = 6; c.fillText(now, M, y + (story ? 124 : 104)); c.restore();
-      const nw = c.measureText(now).width; font(c, '700', 34, FB); c.fillStyle = T.mute; c.fillText(rate ? 'COP' : '', M + nw + 16, y + (story ? 120 : 100));
+      const nw = c.measureText(now).width; font(c, '700', 34, FB); c.fillStyle = T.mute; c.fillText(rate ? 'COP' : '', M + nw + 16, y + (story ? 120 : 100)); if (d._code) { font(c, '700', 30, FB); c.fillStyle = T.price; c.fillText('con el código', M + nw + 16, y + (story ? 78 : 62)); }
       y += story ? 160 : 140;
     }
 
@@ -138,7 +138,7 @@
     const L = [];
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');
-    if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : ''));
+    if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (d._code ? ' con el código' : ''));
     if (d.code) L.push('🎟️ Código: ' + d.code);
     if (ship) L.push('🚚 ' + ship);
     const dl = CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
@@ -223,7 +223,7 @@
     await copied; return sendFile(b, fileName());
   }
   async function prepare(d, settings) {
-    deal = d; sets = settings || {};
+    deal = CZ.withCode(d); sets = settings || {};
     try { await Promise.all([document.fonts.load('700 60px "Space Grotesk"'), document.fonts.load('500 30px "Inter"'), document.fonts.load('700 30px "Inter"')]); } catch (e) {}
     const key = (d.image_url || '') + '|' + d.category;
     const [r, im] = await Promise.all([CZ.copRate(sets).catch(() => null), imgKey === key && img ? Promise.resolve({ i: img, real: !!d.image_url }) : getImage(d)]);
@@ -232,7 +232,7 @@
   // Un toque desde la lista: usa las últimas opciones elegidas.
   async function quick(d, settings) {
     toast('Preparando la imagen…');
-    deal = d; sets = settings || {};
+    deal = CZ.withCode(d); sets = settings || {};
     const copied = clip(theLink(d));
     await prepare(d, settings); const cv = document.createElement('canvas'); draw(cv);
     let b; try { b = await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
@@ -250,9 +250,11 @@
 
   /* ---------- historias en lote ---------- */
   const DONE_KEY = 'ofx-ig-done';
-  const doneSet = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
-  const markDone = id => { const s = doneSet(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
-  let B = { list: [], i: 0, sets: {}, blob: null, real: true };
+  const localDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const doneSet = () => { const s = new Set(localDone()); if (B.opts && B.opts.shared) for (const id of B.opts.shared) s.add(id); return s; };
+  const markDone = id => { if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
+  const unmark = id => { if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
+  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false };
   function batchUI() {
     if ($('dlg-igb')) return $('dlg-igb');
     const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb';
@@ -261,23 +263,26 @@
     dl.addEventListener('click', e => {
       const b = e.target.closest('[data-b]'); if (!b) return; const a = b.dataset.b;
       if (a === 'all' || a === 'none') dl.querySelectorAll('.igb-pick input').forEach(x => { x.checked = a === 'all'; });
-      if (a === 'pend') dl.querySelectorAll('.igb-pick input').forEach(x => { x.checked = !doneSet().has(x.value); });
       if (a === 'start') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); B.list = B.all.filter(d => ids.includes(d.id)); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
       if (a === 'share') bShare();
       if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
       if (a === 'next') { if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
       if (a === 'prev' && B.i > 0) { B.i--; step(); }
       if (a === 'pick') pickList();
+      if (a === 'toggle') { B.showAll = !B.showAll; pickList(); }
+      if (a === 'unmark') { unmark(b.dataset.id); pickList(); }
     });
     return dl;
   }
   function pickList() {
     const done = doneSet(); $('igb-h').textContent = '📚 Historias en lote';
-    $('igb-body').innerHTML = B.all.length ? '<p class="meta">Elige las promociones. Luego vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
-      '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Todas</button><button type="button" class="btn alt" data-b="pend">Solo las no compartidas</button><button type="button" class="btn alt" data-b="none">Ninguna</button></div>' +
-      '<div class="igb-pick">' + B.all.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(d) ? '-' + CZ.pct(d) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span>' : '') + '</small></span></label>').join('') + '</div>' +
-      '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button>'
-      : '<p class="meta">No hay promociones publicadas y vigentes.</p>';
+    const nDone = B.all.filter(d => done.has(d.id)).length;
+    const rows = B.showAll ? B.all : B.all.filter(d => !done.has(d.id));
+    $('igb-body').innerHTML = '<p class="meta">' + (B.showAll ? 'Todas las promociones activas.' : 'Solo las que <b>todavía no has compartido</b>.') + ' Vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
+      '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar todas</button><button type="button" class="btn alt" data-b="none">Ninguna</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
+      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(CZ.withCode(d)) ? '-' + CZ.pct(CZ.withCode(d)) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
+        '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button>'
+        : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
   }
   async function step() {
     const d = B.list[B.i], n = B.list.length, link = CZ.withTag(d.link, B.sets.affiliate_tag), done = doneSet().has(d.id);
@@ -308,8 +313,8 @@
     $('igb-h').textContent = '¡Listo!';
     $('igb-body').innerHTML = '<div class="igb-end"><div style="font-size:64px">🎉</div><p>Compartiste <b>' + k + ' de ' + B.list.length + '</b> historias.</p><button type="button" class="btn igb-big" data-b="pick">Volver a la lista</button></div>';
   }
-  function batch(all, settings) {
-    B.all = all || []; B.sets = settings || {};
+  function batch(all, settings, opts) {
+    B.all = all || []; B.sets = settings || {}; B.opts = opts || null; B.showAll = false;
     const dl = batchUI(); pickList(); if (!dl.open) dl.showModal();
   }
 

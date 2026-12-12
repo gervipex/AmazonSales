@@ -48,13 +48,13 @@ const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.ge
 const DEMO = [
   { id: 'd1', title: 'Audífonos inalámbricos con cancelación de ruido', link: 'https://www.amazon.com/', code: 'SONIDO15', price_was: 89.99, price_now: 54.99, category: 'tec', expires_on: day(2), description: 'Hasta 30 horas de batería.', image_url: '', shipping: 'prime', published_at: '6' },
   { id: 'd2', title: 'Cafetera de goteo programable 12 tazas', link: 'https://www.amazon.com/', code: '', price_was: 59.99, price_now: 39.99, category: 'hogar', expires_on: day(9), description: '', image_url: '', shipping: 'gratis', published_at: '5' },
-  { id: 'd3', title: 'Set de mancuernas ajustables 2 a 10 kg', link: 'https://www.amazon.com/', code: 'FIT20', price_was: 120, price_now: 96, category: 'dep', expires_on: null, description: 'Aplica el código al pagar.', image_url: '', published_at: '4' },
+  { id: 'd3', title: 'Set de mancuernas ajustables 2 a 10 kg', link: 'https://www.amazon.com/', code: 'FIT20', code_off: 20, code_type: 'pct', price_was: 120, price_now: 96, category: 'dep', expires_on: null, description: 'Aplica el código al pagar.', image_url: '', published_at: '4' },
   { id: 'd4', title: 'Bloques de construcción 500 piezas', link: 'https://www.amazon.com/', code: '', price_was: 34.99, price_now: 15.99, category: 'jug', expires_on: day(1), description: '', image_url: '', published_at: '3' },
   { id: 'd5', title: 'Kit de cuidado facial con sérum y crema', link: 'https://www.amazon.com/', code: 'PIEL10', price_was: 42, price_now: 29.9, category: 'belleza', expires_on: day(14), description: '', image_url: '', published_at: '2' },
   { id: 'd6', title: 'Chaqueta impermeable unisex', link: 'https://www.amazon.com/', code: '', price_was: 75, price_now: 45, category: 'moda', expires_on: null, description: 'Varias tallas.', image_url: '', published_at: '1' }
 ];
 if (!ready) {
-  deals = DEMO;
+  deals = DEMO.map(window.CZ.withCode);
   settings.show_prices = true; settings.currency = 'cop'; settings.cop_auto = true; settings.cop_rate = 4000;
   const n = document.createElement('div');
   n.className = 'demo';
@@ -244,8 +244,9 @@ function render() {
 }
 
 function priceHTML(d, p) {
-  if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
-  return '<div class="price"><span class="now">' + cop(d.price_now, RATE) + '</span><span class="cur">COP</span>' + (p ? '<span class="was">' + cop(d.price_was, RATE) + '</span>' : '') +
+  const cc = d._code ? '<span class="withcode">con el código</span>' : '';
+  if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + cc + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
+  return '<div class="price"><span class="now">' + cop(d.price_now, RATE) + '</span><span class="cur">COP</span>' + cc + (p ? '<span class="was">' + cop(d.price_was, RATE) + '</span>' : '') +
     '<span class="usd" title="Convertido con 1 USD = ' + '$' + Math.round(RATE).toLocaleString('es-CO') + ' COP aprox.">≈ ' + money(d.price_now) + '</span></div>';
 }
 
@@ -472,14 +473,14 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
-  RATE = await copRate(settings);
+  RATE = await copRate(settings); window.CZ.CALC.rate = RATE;
   loadFlyers();
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
-  deals = d.data || [];
+  deals = (d.data || []).map(window.CZ.withCode);
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
   render(); renderFlyers();
   focusHash();

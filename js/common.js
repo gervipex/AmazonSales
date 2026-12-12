@@ -61,11 +61,11 @@
   const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
     '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
     '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
-    '<label>Link de la promoción<input id="' + p + '-link" type="url" required placeholder="https://..."></label>' +
+    '<label>Link de la promoción <small>pega el link de Amazon y llenamos lo que se pueda</small><input id="' + p + '-link" type="url" required placeholder="https://www.amazon.com/..."></label><p class="meta autofill" id="' + p + '-auto" aria-live="polite" hidden></p>' +
     '<div class="row"><label>Tienda<select id="' + p + '-store">' + STORES.map(s => '<option>' + s + '</option>').join('') + '</select></label><label id="' + p + '-store2-l" hidden>Nombre de la tienda<input id="' + p + '-store2" maxlength="40" placeholder="Ej. Tienda Pepe"></label></div>' +
     '<label>Envío<select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label>' +
-    '<label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label>' +
-    '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p>' +
+    '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
+    '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
     '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
     '<fieldset class="imgpick"><legend>Imagen <small>opcional</small></legend>' +
@@ -88,6 +88,8 @@
     return {
       title, link,
       code: $(p + '-code').value.trim().toUpperCase().replace(/\s+/g, ''),
+      code_off: $(p + '-code').value.trim() && $(p + '-coff').value !== '' && Number($(p + '-coff').value) > 0 ? Math.min(Number($(p + '-coff').value), $(p + '-ctype').value === 'pct' ? 100 : 1e7) : null,
+      code_type: $(p + '-ctype').value === 'usd' ? 'usd' : 'pct',
       price_was: num('was'), price_now: num('now'),
       category: $(p + '-cat').value,
       expires_on: $(p + '-exp').value || null,
@@ -104,6 +106,8 @@
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     $(p + '-ship').value = d.shipping || '';
+    $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct'; calcBox(p);
+    if ($(p + '-auto')) $(p + '-auto').hidden = true;
     const s = d.store || 'Amazon', known = STORES.includes(s);
     $(p + '-store').value = known ? s : 'Otra tienda'; $(p + '-store2').value = known ? '' : s; $(p + '-store2-l').hidden = known;
   };
@@ -131,10 +135,10 @@
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
   // Si la base todavía no tiene las columnas "store" o "shipping", guarda sin ellas.
-  const noStoreCol = e => e && /store|shipping/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /store|shipping|code_off|code_type/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
-    for (const k of ['shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
+    for (const k of ['code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
     return r;
   };
   const humanError = e => {
@@ -175,5 +179,87 @@
   };
   const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
 
-  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop };
+  /* ---------- Descuento del código ---------- */
+  // Devuelve la promoción con el precio final (ya aplicado el código) para mostrarla.
+  const withCode = d => {
+    if (!d || !d.code || !(Number(d.code_off) > 0) || d.price_now === null || d.price_now === undefined || d.price_now === '') return d;
+    const now = Number(d.price_now), off = Number(d.code_off);
+    const fin = Math.max(0, Math.round((d.code_type === 'usd' ? now - off : now * (1 - Math.min(off, 100) / 100)) * 100) / 100);
+    if (!(fin < now)) return d;
+    return Object.assign({}, d, { price_now: fin, price_was: Number(d.price_was) > now ? Number(d.price_was) : now, _code: true, _pre: now });
+  };
+  const CALC = { rate: null };
+  const both = v => money(v) + (CALC.rate ? ' (≈ ' + cop(v, CALC.rate) + ')' : '');
+  const calcBox = p => {
+    const box = $(p + '-calc'); if (!box) return;
+    const v = id => $(p + '-' + id) ? $(p + '-' + id).value : '';
+    const now = v('now') === '' ? null : Number(v('now')), was = v('was') === '' ? null : Number(v('was'));
+    if (now === null) { box.hidden = true; return; }
+    const d = withCode({ code: v('code').trim(), code_off: v('coff'), code_type: v('ctype'), price_now: now, price_was: was });
+    const L = ['<div><span>Precio actual</span><b>' + both(now) + '</b></div>'];
+    if (d._code) L.push('<div><span>Código ' + esc(d.code.toUpperCase()) + '</span><b class="minus">− ' + (d.code_type === 'usd' ? money(d.code_off) : Number(d.code_off) + '% (' + money(now - d.price_now) + ')') + '</b></div>', '<div class="fin"><span>Precio final con código</span><b>' + both(d.price_now) + '</b></div>');
+    else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Escribe cuánto descuenta el código para ver el precio final.</div>');
+    const p2 = pct(d); if (p2) L.push('<div class="tot"><span>Descuento total</span><b>' + p2 + '%' + (p2 > 50 ? ' 🔥' : '') + '</b></div>');
+    box.innerHTML = L.join(''); box.hidden = false;
+  };
+  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(was|now|code|coff|ctype)$/); if (m) calcBox(m[1]); });
+  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ctype$/); if (m) calcBox(m[1]); });
+
+  /* ---------- Datos desde el link de Amazon ---------- */
+  const amazonParse = link => {
+    let u; try { u = new URL(link); } catch (e) { return null; }
+    const host = u.hostname.toLowerCase();
+    if (!/(^|\.)amazon\.[a-z.]+$|(^|\.)amzn\.(to|eu|asia)$|^a\.co$/.test(host)) return null;
+    const short = !/amazon\./.test(host);
+    const m = u.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|exec\/obidos\/asin|o\/asin)\/([A-Z0-9]{10})(?=[/?]|$)/i);
+    const asin = m ? m[1].toUpperCase() : '';
+    let title = '';
+    const seg = u.pathname.split('/').filter(Boolean);
+    const di = seg.findIndex(x => /^(dp|gp)$/i.test(x));
+    if (di > 0 && /-/.test(seg[di - 1])) { try { title = decodeURIComponent(seg[di - 1]).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim(); } catch (e) {} }
+    if (title) title = title.charAt(0).toUpperCase() + title.slice(1);
+    let clean = link;
+    if (asin && !short) { const c = new URL('https://' + host + '/dp/' + asin); const tag = u.searchParams.get('tag'); if (tag) c.searchParams.set('tag', tag); clean = c.toString(); }
+    return { asin, title: title.slice(0, 120), clean, short };
+  };
+  const tryImg = src => new Promise(ok => { const i = new Image(); const t = setTimeout(() => ok(false), 6000); i.onload = () => { clearTimeout(t); ok(i.naturalWidth > 20); }; i.onerror = () => { clearTimeout(t); ok(false); }; i.src = src; });
+  let autoSeq = 0;
+  const autofill = async p => {
+    const li = $(p + '-link'), note = $(p + '-auto'); if (!li || !note) return;
+    const link = li.value.trim(), info = amazonParse(link); const seq = ++autoSeq;
+    if (!info) { note.hidden = true; return; }
+    const got = [], set = (id, v) => { const el = $(p + '-' + id); if (el && v !== undefined && v !== null && v !== '' && el.value === '') { el.value = v; got.push(id); return true; } return false; };
+    if ($(p + '-store') && $(p + '-store').value !== 'Amazon') { $(p + '-store').value = 'Amazon'; $(p + '-store2-l').hidden = true; }
+    if (info.clean !== link) li.value = info.clean;
+    set('title', info.title);
+    note.hidden = false; note.textContent = '🔎 Buscando datos del producto…';
+    // 1) Función opcional en Supabase (lee título, foto y precios de la página de Amazon).
+    let srv = null;
+    if (db && db.functions && (await db.auth.getSession()).data.session) {
+      try {
+        const r = await Promise.race([db.functions.invoke('product-info', { body: { url: link } }), new Promise(ok => setTimeout(() => ok(null), 9000))]);
+        if (r && !r.error && r.data && r.data.ok) srv = r.data;
+      } catch (e) {}
+    }
+    if (seq !== autoSeq) return;
+    if (srv) {
+      if (srv.title && (got.includes('title') || $(p + '-title').value === '')) { $(p + '-title').value = srv.title.slice(0, 120); if (!got.includes('title')) got.push('title'); }
+      if (srv.price_now) set('now', srv.price_now); if (srv.price_was) set('was', srv.price_was);
+      if (srv.image) set('imgurl', srv.image);
+      if (srv.url && srv.url !== link) { const c = amazonParse(srv.url); if (c && c.asin) li.value = c.clean; }
+    }
+    // 2) Sin la función: intentar la foto por el código del producto (ASIN).
+    const asin = info.asin || (srv && srv.asin);
+    if (!$(p + '-imgurl').value && asin) { const src = 'https://images-na.ssl-images-amazon.com/images/P/' + asin + '.01._SCLZZZZZZZ_.jpg'; if (await tryImg(src) && seq === autoSeq) set('imgurl', src); }
+    if (seq !== autoSeq) return;
+    if (got.includes('imgurl')) imgPreview(p);
+    calcBox(p);
+    const N = { title: 'título', now: 'precio ahora', was: 'precio antes', imgurl: 'foto' };
+    const miss = ['title', 'now', 'imgurl'].filter(k => !$(p + '-' + k).value).map(k => N[k]);
+    note.textContent = (got.length ? '✅ Llenamos: ' + got.map(k => N[k]).join(', ') + '. Revísalo. ' : (info.short && !srv ? 'Es un link corto; ' : '')) + (miss.length ? 'Completa a mano: ' + miss.join(', ') + '.' : '');
+  };
+  let autoT;
+  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-link$/); if (m) { clearTimeout(autoT); autoT = setTimeout(() => autofill(m[1]), 500); } });
+
+  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
 })();

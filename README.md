@@ -20,6 +20,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `supabase/tiendas.sql` | Campo "Tienda" en cada promoción. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/descripcion.sql` | Descripciones de hasta 2000 caracteres. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/envio.sql` | Tipo de envío (gratis con Prime, gratis, con costo). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
+| `supabase/codigo-historias.sql` | Descuento del código (precio final) y registro de historias compartidas. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/imagen.sql` | Permite que los visitantes envíen la imagen por link. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `_headers`, `robots.txt`, `.nojekyll` | Seguridad del navegador, que Google no indexe el panel y que GitHub Pages publique todo tal cual |
 
