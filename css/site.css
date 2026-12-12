@@ -635,3 +635,7 @@ input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s eas
 @media(min-width:761px){.pd-pic{border-radius:22px 0 0 22px}}
 @media(max-width:760px){.pd-pic,.pd-pic.noimg{min-height:0;height:min(40dvh,300px);padding:18px}.pd-card{width:min(100%,calc(min(40dvh,300px) - 36px));height:auto;padding:12px}.pd-pic .off{top:14px;left:14px}.pd-store{left:14px;bottom:14px}}
 @media(prefers-reduced-motion:reduce){.pd-card{animation:none}}
+/* La foto llena la tarjeta: la tarjeta toma la proporción real de la foto */
+.pd-card.fit{--box:400px;padding:0;overflow:hidden;aspect-ratio:var(--ar);width:min(100%,calc(var(--box) * var(--ar)));height:auto;max-height:var(--box)}
+.pd-card.fit img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:760px){.pd-card.fit{--box:calc(min(40dvh,300px) - 36px);padding:0}}

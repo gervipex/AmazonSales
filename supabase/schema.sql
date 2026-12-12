@@ -48,7 +48,7 @@ create table if not exists public.deals (
   code text not null default '' check (char_length(code) <= 40),
   price_was numeric(12, 2) check (price_was >= 0),
   price_now numeric(12, 2) check (price_now >= 0),
-  category text not null default 'tec' check (category in ('tec', 'hogar', 'moda', 'belleza', 'jug', 'dep', 'otros')),
+  category text not null default 'tec' check (category in ('tec', 'cel', 'compu', 'audio', 'gamer', 'hogar', 'electro', 'herram', 'jardin', 'belleza', 'maquillaje', 'facial', 'capilar', 'manos', 'personal', 'perfumes', 'moda', 'bolsos', 'joyas', 'salud', 'dep', 'bebes', 'jug', 'mascotas', 'libros', 'oficina', 'auto', 'viajes', 'otros')),
   expires_on date,
   description text not null default '' check (char_length(description) <= 2000),
   image_url text not null default '' check (char_length(image_url) <= 1000),
@@ -575,6 +575,10 @@ drop policy if exists ig_shares_staff on public.ig_shares;
 create policy ig_shares_staff on public.ig_shares for all to authenticated using (public.is_staff()) with check (public.is_staff());
 grant select, insert, update, delete on public.ig_shares to authenticated;
 revoke all on public.ig_shares from anon;
+
+-- ============ Categorías ============
+alter table public.deals drop constraint if exists deals_category_check;
+alter table public.deals add constraint deals_category_check check (category in ('tec', 'cel', 'compu', 'audio', 'gamer', 'hogar', 'electro', 'herram', 'jardin', 'belleza', 'maquillaje', 'facial', 'capilar', 'manos', 'personal', 'perfumes', 'moda', 'bolsos', 'joyas', 'salud', 'dep', 'bebes', 'jug', 'mascotas', 'libros', 'oficina', 'auto', 'viajes', 'otros'));
 
 -- ============ Tu correo de dueño (cámbialo antes de correr) ============
 update public.settings set owner_email = 'gervipexgamer@gmail.com' where id = 1 and owner_email in ('', 'gervipexgamer@gmail.com');

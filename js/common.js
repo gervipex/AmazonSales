@@ -12,7 +12,15 @@
   const store = (() => { try { sessionStorage.setItem('ofx-t', '1'); sessionStorage.removeItem('ofx-t'); return sessionStorage; } catch (e) { return undefined; } })();
   const db = ready && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { storage: store, persistSession: true, autoRefreshToken: true } }) : null;
 
-  const CATS = [['tec', 'Tecnología'], ['hogar', 'Hogar y cocina'], ['moda', 'Moda'], ['belleza', 'Belleza'], ['jug', 'Juguetes'], ['dep', 'Deportes'], ['otros', 'Otros']];
+  const CATS = [
+    ['tec', 'Tecnología'], ['cel', 'Celulares y accesorios'], ['compu', 'Computación'], ['audio', 'Audio y audífonos'], ['gamer', 'Videojuegos'],
+    ['hogar', 'Hogar y cocina'], ['electro', 'Electrodomésticos'], ['herram', 'Herramientas'], ['jardin', 'Jardín y exteriores'],
+    ['belleza', 'Belleza'], ['maquillaje', 'Maquillaje'], ['facial', 'Cuidado facial'], ['capilar', 'Cuidado capilar'], ['manos', 'Cuidado de manos y uñas'], ['personal', 'Cuidado personal'], ['perfumes', 'Perfumes'],
+    ['moda', 'Ropa y calzado'], ['bolsos', 'Bolsos y accesorios'], ['joyas', 'Joyería y relojes'],
+    ['salud', 'Salud y suplementos'], ['dep', 'Deportes y fitness'], ['bebes', 'Bebés'], ['jug', 'Juguetes'], ['mascotas', 'Mascotas'],
+    ['libros', 'Libros'], ['oficina', 'Oficina y papelería'], ['auto', 'Automotriz'], ['viajes', 'Viajes y maletas'],
+    ['otros', 'Otros']
+  ];
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
   const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis con Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
   const shipTxt = k => ({ prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
@@ -24,6 +32,28 @@
     belleza: '<svg viewBox="0 0 64 64"><rect x="24" y="26" width="16" height="30" rx="3" fill="#ff3d8b"/><rect x="26" y="12" width="12" height="14" rx="2" fill="#33204a"/></svg>',
     jug: '<svg viewBox="0 0 64 64"><rect x="8" y="34" width="20" height="20" rx="2" fill="#00a3a3"/><rect x="28" y="34" width="20" height="20" rx="2" fill="#ffb020"/><rect x="18" y="14" width="20" height="20" rx="2" fill="#e8293f"/><circle cx="14" cy="34" r="3" fill="#00a3a3"/><circle cx="34" cy="34" r="3" fill="#ffb020"/></svg>',
     dep: '<svg viewBox="0 0 64 64"><rect x="4" y="27" width="8" height="10" rx="2" fill="#33204a"/><rect x="52" y="27" width="8" height="10" rx="2" fill="#33204a"/><rect x="12" y="18" width="9" height="28" rx="2" fill="#3d9a00"/><rect x="43" y="18" width="9" height="28" rx="2" fill="#3d9a00"/><rect x="21" y="29" width="22" height="6" fill="#33204a"/></svg>',
+    cel: '<svg viewBox="0 0 64 64"><rect x="18" y="6" width="28" height="52" rx="6" fill="#33204a"/><rect x="22" y="12" width="20" height="36" rx="2" fill="#7fb2ff"/><circle cx="32" cy="53" r="2.5" fill="#fff"/></svg>',
+    compu: '<svg viewBox="0 0 64 64"><rect x="8" y="10" width="48" height="32" rx="4" fill="#33204a"/><rect x="12" y="14" width="40" height="24" rx="2" fill="#5ef2c2"/><rect x="26" y="42" width="12" height="8" fill="#33204a"/><rect x="18" y="50" width="28" height="5" rx="2" fill="#33204a"/></svg>',
+    audio: '<svg viewBox="0 0 64 64"><path d="M12 38V32a20 20 0 0 1 40 0v6" stroke="#33204a" stroke-width="6" fill="none"/><rect x="8" y="34" width="12" height="20" rx="5" fill="#e8293f"/><rect x="44" y="34" width="12" height="20" rx="5" fill="#e8293f"/></svg>',
+    gamer: '<svg viewBox="0 0 64 64"><path d="M14 22h36a10 10 0 0 1 10 11l-2 12a6 6 0 0 1-10 3l-6-6H22l-6 6a6 6 0 0 1-10-3L4 33a10 10 0 0 1 10-11z" fill="#7b2ff7"/><path d="M18 30v10M13 35h10" stroke="#fff" stroke-width="4"/><circle cx="44" cy="31" r="3" fill="#ffe14d"/><circle cx="50" cy="37" r="3" fill="#5ef2c2"/></svg>',
+    electro: '<svg viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="5" fill="#33204a"/><circle cx="32" cy="36" r="13" fill="#7fb2ff"/><circle cx="32" cy="36" r="7" fill="#cfe2ff"/><circle cx="21" cy="14" r="2.5" fill="#ffe14d"/><circle cx="29" cy="14" r="2.5" fill="#5ef2c2"/></svg>',
+    herram: '<svg viewBox="0 0 64 64"><path d="M40 8a12 12 0 0 0-11 16L8 45l11 11 21-21a12 12 0 0 0 16-11l-7 7-8-2-2-8z" fill="#ff7a1a"/></svg>',
+    jardin: '<svg viewBox="0 0 64 64"><path d="M32 30C18 30 12 18 14 8c12 0 20 8 18 22zM32 30c14 0 20-12 18-22-12 0-20 8-18 22z" fill="#3d9a00"/><path d="M32 22v20" stroke="#3d9a00" stroke-width="4"/><path d="M18 40h28l-4 18H22z" fill="#c0612b"/></svg>',
+    maquillaje: '<svg viewBox="0 0 64 64"><rect x="24" y="30" width="16" height="28" rx="3" fill="#33204a"/><path d="M26 30V14l12-8v24z" fill="#e8293f"/></svg>',
+    facial: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#ffd2b3"/><circle cx="24" cy="28" r="3" fill="#33204a"/><circle cx="40" cy="28" r="3" fill="#33204a"/><path d="M24 40q8 7 16 0" stroke="#e8293f" stroke-width="3" fill="none"/><circle cx="18" cy="38" r="4" fill="#ff9ab5"/><circle cx="46" cy="38" r="4" fill="#ff9ab5"/></svg>',
+    capilar: '<svg viewBox="0 0 64 64"><rect x="22" y="22" width="20" height="36" rx="6" fill="#00a3a3"/><rect x="26" y="10" width="12" height="12" rx="2" fill="#33204a"/><path d="M38 14h10" stroke="#33204a" stroke-width="4"/><rect x="26" y="32" width="12" height="14" rx="2" fill="#fff"/></svg>',
+    manos: '<svg viewBox="0 0 64 64"><rect x="26" y="26" width="12" height="32" rx="3" fill="#ff3d8b"/><rect x="28" y="12" width="8" height="14" rx="2" fill="#33204a"/><path d="M30 6h4v6h-4z" fill="#33204a"/></svg>',
+    personal: '<svg viewBox="0 0 64 64"><rect x="10" y="26" width="30" height="20" rx="10" fill="#7fb2ff"/><circle cx="46" cy="18" r="6" fill="#cfe2ff"/><circle cx="52" cy="30" r="4" fill="#cfe2ff"/><circle cx="42" cy="8" r="3" fill="#cfe2ff"/></svg>',
+    perfumes: '<svg viewBox="0 0 64 64"><rect x="16" y="24" width="32" height="34" rx="8" fill="#c13dff"/><rect x="26" y="12" width="12" height="12" rx="2" fill="#33204a"/><rect x="22" y="34" width="20" height="12" rx="3" fill="#ffffff88"/></svg>',
+    bolsos: '<svg viewBox="0 0 64 64"><path d="M22 24a10 10 0 0 1 20 0" stroke="#33204a" stroke-width="4" fill="none"/><path d="M10 24h44l-4 32H14z" fill="#ff7a1a"/><rect x="28" y="32" width="8" height="6" rx="1" fill="#ffe14d"/></svg>',
+    joyas: '<svg viewBox="0 0 64 64"><path d="M14 22l10-12h16l10 12-18 32z" fill="#5ef2c2"/><path d="M14 22h36M24 10l8 12 8-12M32 22v32" stroke="#00a3a3" stroke-width="2" fill="none"/></svg>',
+    salud: '<svg viewBox="0 0 64 64"><rect x="10" y="22" width="44" height="20" rx="10" fill="#fff" stroke="#33204a" stroke-width="3"/><path d="M32 22v20" stroke="#33204a" stroke-width="3"/><path d="M12 32a10 10 0 0 1 10-10h10v20H22a10 10 0 0 1-10-10z" fill="#e8293f"/></svg>',
+    bebes: '<svg viewBox="0 0 64 64"><rect x="22" y="22" width="20" height="34" rx="8" fill="#7fb2ff"/><rect x="24" y="14" width="16" height="8" rx="2" fill="#ffe14d"/><path d="M28 14q4-10 8 0" fill="#ff9ab5"/><path d="M26 34h12M26 42h12" stroke="#fff" stroke-width="2"/></svg>',
+    mascotas: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="13" ry="11" fill="#c0612b"/><circle cx="16" cy="28" r="6" fill="#c0612b"/><circle cx="48" cy="28" r="6" fill="#c0612b"/><circle cx="25" cy="16" r="6" fill="#c0612b"/><circle cx="39" cy="16" r="6" fill="#c0612b"/></svg>',
+    libros: '<svg viewBox="0 0 64 64"><path d="M8 12h20a4 4 0 0 1 4 4v38a4 4 0 0 0-4-4H8z" fill="#e8293f"/><path d="M56 12H36a4 4 0 0 0-4 4v38a4 4 0 0 1 4-4h20z" fill="#7b2ff7"/></svg>',
+    oficina: '<svg viewBox="0 0 64 64"><path d="M12 52l6-18 26-26 12 12-26 26z" fill="#ffb020"/><path d="M12 52l6-18 12 12z" fill="#ffd2b3"/><path d="M12 52l3-9 6 6z" fill="#33204a"/></svg>',
+    auto: '<svg viewBox="0 0 64 64"><path d="M8 38l6-14h36l6 14v10H8z" fill="#e8293f"/><path d="M18 26h28l4 10H14z" fill="#7fb2ff"/><circle cx="18" cy="48" r="6" fill="#33204a"/><circle cx="46" cy="48" r="6" fill="#33204a"/></svg>',
+    viajes: '<svg viewBox="0 0 64 64"><rect x="14" y="18" width="36" height="38" rx="5" fill="#00a3a3"/><path d="M24 18v-6h16v6" stroke="#33204a" stroke-width="4" fill="none"/><path d="M24 26v24M40 26v24" stroke="#ffffff99" stroke-width="3"/></svg>',
     otros: '<svg viewBox="0 0 64 64"><path d="M8 10h22l26 26-20 20L8 30z" fill="#e8293f"/><circle cx="20" cy="22" r="5" fill="#fff"/></svg>'
   };
 
@@ -143,6 +173,7 @@
   };
   const humanError = e => {
     const m = (e && (e.message || e.error_description)) || String(e);
+    if (/deals_category_check/i.test(m)) return 'Esa categoría todavía no está activada en la base de datos. Corre supabase/categorias.sql en Supabase › SQL Editor.';
     if (/Invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
     if (/Email not confirmed/i.test(m)) return 'Primero confirma tu correo con el enlace que te llegó.';
     if (/User already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Usa "Entrar".';

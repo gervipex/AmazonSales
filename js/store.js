@@ -84,8 +84,16 @@ const passes = d => {
   if (fExp) { const n = window.CZ.daysLeft(d.expires_on); if (n === null || n > (fExp === 'hoy' ? 1 : 7)) return false; }
   return true;
 };
+// Solo las categorías que tienen promociones (y la elegida), de la más usada a la menos.
+const catsUsed = L => { const n = {}; for (const d of L) n[d.category] = (n[d.category] || 0) + 1; return CATS.filter(c => n[c[0]] || c[0] === cat).sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0)); };
+function renderChips(L) {
+  const list = [['all', 'Todas']].concat(catsUsed(L)), key = list.map(c => c[0]).join(',');
+  const box = $('chips'); if (box.dataset.k === key) { for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat); return; }
+  box.dataset.k = key; box.innerHTML = list.map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === cat) + '">' + c[1] + '</button>').join('');
+}
 function renderFilters() {
   const L = deals.filter(live);
+  renderChips(L);
   const count = f => L.filter(f).length;
   const stores = {}; for (const d of L) { const s = storeOf(d); stores[s] = (stores[s] || 0) + 1; }
   const opt = (group, val, label, n, on) => '<button type="button" class="fopt" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (n !== null ? '<small>' + n + '</small>' : '') + '</button>';
@@ -95,7 +103,7 @@ function renderFilters() {
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
-    sec('🗂️ Categorías', [['all', 'Todas']].concat(CATS).map(c => opt('cat', c[0], c[1], c[0] === 'all' ? L.length : count(d => d.category === c[0]), cat === c[0])).join('')) +
+    sec('🗂️ Categorías', [['all', 'Todas']].concat(catsUsed(L)).map(c => opt('cat', c[0], c[1], c[0] === 'all' ? L.length : count(d => d.category === c[0]), cat === c[0])).join('')) +
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
@@ -392,7 +400,14 @@ function detail(d) {
     '</div></div>';
 }
 // Descripción: 5 líneas y "Ver más".
+// La tarjeta toma la forma de la foto y la foto la llena (sin bordes, sin deformarse).
+function fitPic() {
+  const im = document.querySelector('.pd-card img'); if (!im) return;
+  const set = () => { if (im.naturalWidth && im.naturalHeight) { const c = im.closest('.pd-card'); c.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); c.classList.add('fit'); } };
+  if (im.complete) set(); else im.addEventListener('load', set, { once: true });
+}
 function descClamp() {
+  fitPic();
   const p = $('pd-desc'), b = $('pd-more'); if (!p || !b) return;
   b.hidden = !(p.scrollHeight > p.clientHeight + 2);
 }
