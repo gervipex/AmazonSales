@@ -134,16 +134,67 @@ function go(s) {
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
   for (const x of SECS) $('s-' + x[0]).hidden = x[0] !== sec;
   for (const b of $('anav').children) b.setAttribute('aria-current', b.dataset.s === sec);
+  mobileNavSync();
   if (sec !== 'new' && editing) resetA();
   renderAdmin(); scrollTo(0, 0);
 }
 $('anav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) go(b.dataset.s); });
+
+/* ---------- Menú en celular: barra inferior + cajón "Más" ---------- */
+const MAIN = ['res', 'pro', 'new', 'rev'];
+function mobileNav() {
+  if ($('mnav')) return;
+  const ico = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
+  const lab = k => SECS.find(x => x[0] === k)[1];
+  const nav = document.createElement('nav'); nav.id = 'mnav'; nav.setAttribute('aria-label', 'Menú');
+  nav.innerHTML = MAIN.map(k => '<button type="button" data-ms="' + k + '"' + (k === 'new' ? ' class="fab"' : '') + '><span class="mi">' + ico(k) + (k === 'rev' ? '<b class="mbadge" id="nb2" hidden>0</b>' : '') + '</span><span class="ml">' + (k === 'new' ? 'Publicar' : lab(k)) + '</span></button>').join('') +
+    '<button type="button" data-ms="more" aria-haspopup="dialog"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span><span class="ml">Más</span></button>';
+  document.body.appendChild(nav);
+  const dr = document.createElement('div'); dr.id = 'mdrawer'; dr.hidden = true;
+  dr.innerHTML = '<div class="mback" data-mclose></div><div class="msheet" role="dialog" aria-modal="true" aria-label="Más opciones"><span class="mgrip" aria-hidden="true"></span>' +
+    '<div class="mwho"><span class="mav" id="m-av"></span><div><b id="m-name"></b><small id="m-role"></small></div><a class="btn alt" href="./" target="_blank" rel="noopener">Ver tienda ↗</a></div>' +
+    '<div class="mgrid" id="m-grid"></div><button type="button" class="btn alt mout" id="m-out">Cerrar sesión</button></div>';
+  document.body.appendChild(dr);
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('[data-ms]'); if (!b) return;
+    if (navigator.vibrate) navigator.vibrate(8);
+    if (b.dataset.ms === 'more') return openDrawer();
+    go(b.dataset.ms);
+  });
+  dr.addEventListener('click', e => {
+    if (e.target.closest('[data-mclose]')) return closeDrawer();
+    const b = e.target.closest('[data-s]'); if (b) { closeDrawer(); go(b.dataset.s); }
+  });
+  $('m-out').addEventListener('click', () => { closeDrawer(); logout('Sesión cerrada'); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dr.hidden) closeDrawer(); });
+  // Deslizar hacia abajo para cerrar
+  let y0 = null; const sh = dr.querySelector('.msheet');
+  sh.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+  sh.addEventListener('touchmove', e => { if (y0 === null) return; const dy = e.touches[0].clientY - y0; if (dy > 0) sh.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+  sh.addEventListener('touchend', e => { const dy = (e.changedTouches[0].clientY - (y0 || 0)); sh.style.transform = ''; y0 = null; if (dy > 90) closeDrawer(); });
+}
+function openDrawer() {
+  const dr = $('mdrawer');
+  $('m-grid').innerHTML = SECS.filter(x => !MAIN.includes(x[0]) && (!x[3] || isAdmin())).map(x => '<button type="button" data-s="' + x[0] + '"' + (x[0] === sec ? ' aria-current="true"' : '') + '><span class="mi">' + '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + '</svg></span><b>' + x[1] + '</b><small>' + x[2] + '</small></button>').join('');
+  $('m-name').textContent = $('me-name').textContent; $('m-role').textContent = $('me-role').textContent;
+  $('m-av').textContent = ($('me-name').textContent || '?').trim().charAt(0).toUpperCase();
+  dr.hidden = false; requestAnimationFrame(() => dr.classList.add('on')); document.body.classList.add('mlock');
+}
+function closeDrawer() {
+  const dr = $('mdrawer'); if (!dr || dr.hidden) return;
+  dr.classList.remove('on'); document.body.classList.remove('mlock'); setTimeout(() => { if (!dr.classList.contains('on')) dr.hidden = true; }, 260);
+}
+function mobileNavSync() {
+  const nav = $('mnav'); if (!nav) return;
+  for (const b of nav.querySelectorAll('[data-ms]')) b.setAttribute('aria-current', b.dataset.ms === sec || (b.dataset.ms === 'more' && !MAIN.includes(sec)));
+}
 
 function boot() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   if (location.hash === '#crear') history.replaceState(null, '', location.pathname);
   $('anav').innerHTML = SECS.filter(x => !x[3] || isAdmin()).map(x => '<button type="button" data-s="' + x[0] + '"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('');
   $('adm-url').textContent = ADMIN_URL + '#crear';
+  mobileNav();
   bump(); go(sec);
   if (!booted) {
     booted = true;
@@ -158,6 +209,79 @@ function boot() {
 
 /* ---------- Publicar / editar ---------- */
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
+/* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
+$('fa').querySelector('h2').insertAdjacentHTML('afterend', '<div class="imp" id="imp"><div class="imp-h"><span class="imp-bolt" aria-hidden="true">⚡</span><div><b>Importar desde un enlace</b><small>Pega el link de compartir de ofertu u otra página de ofertas y llenamos el formulario.</small></div></div>' +
+  '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button></div><div id="imp-out" aria-live="polite"></div></div>');
+const IMP_STEPS = ['Abriendo la página…', 'Buscando título y foto…', 'Leyendo precios y código…', 'Convirtiendo pesos a dólares…'];
+let impT = null, impBusy = false;
+const flash = id => { const el = $(id); if (!el) return; el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled'); };
+async function importLink() {
+  const url = $('imp-url').value.trim(), out = $('imp-out');
+  if (!/^https:\/\/\S+\.\S+/i.test(url)) { out.innerHTML = '<p class="imp-msg bad">Pega un link completo que empiece por https://</p>'; $('imp-url').focus(); return; }
+  if (impBusy) return; impBusy = true; $('imp-go').disabled = true; $('imp').classList.add('busy');
+  let i = 0; out.innerHTML = '<div class="imp-load"><span class="imp-spin"></span><span id="imp-step">' + IMP_STEPS[0] + '</span></div><div class="imp-skel"><i></i><div><i></i><i></i><i></i></div></div>';
+  clearInterval(impT); impT = setInterval(() => { i = Math.min(i + 1, IMP_STEPS.length - 1); const st = $('imp-step'); if (st) st.textContent = IMP_STEPS[i]; }, 1400);
+  let r = null, err = '';
+  try {
+    const res = await Promise.race([db.functions.invoke('product-info', { body: { url } }), new Promise(ok => setTimeout(() => ok({ error: { message: 'timeout' } }), 30000))]);
+    if (res.error) {
+      let code = ''; const ctx = res.error.context;
+      if (ctx && ctx.status === 404) code = 'nofn';
+      else { try { const j = ctx && await ctx.json(); code = j && j.error; } catch (e) {} }
+      err = code || (/timeout/.test(res.error.message) ? 'timeout' : /Failed to send|fetch|404|not found/i.test(res.error.message + ' ' + (res.error.name || '')) ? 'nofn' : 'fail');
+    } else r = res.data;
+  } catch (e) { err = 'nofn'; }
+  clearInterval(impT); impBusy = false; $('imp-go').disabled = false; $('imp').classList.remove('busy');
+  if (!err && (!r || !r.ok)) err = (r && r.error) || 'parse';
+  if (err) {
+    const M = {
+      nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/amazonsales/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
+      blocked: 'Esa página no deja leer sus datos desde un servidor. Llena los campos a mano.',
+      fetch: 'No se pudo abrir esa página. Revisa el link o intenta de nuevo.',
+      timeout: 'La página tardó demasiado. Intenta de nuevo.',
+      auth: 'Tu sesión venció. Recarga el panel e inicia sesión.',
+      url: 'Ese link no es válido.',
+      parse: 'No encontramos los datos del producto en esa página. Llena los campos a mano.'
+    };
+    out.innerHTML = '<p class="imp-msg bad">⚠️ ' + (M[err] || 'No se pudieron traer los datos. Llena los campos a mano.') + '</p>'; return;
+  }
+  // Moneda: pesos → dólares con la misma tasa que usa la tienda.
+  const cur = (r.currency || '').toUpperCase();
+  let rate = adminRate || await window.CZ.copRate(settings).catch(() => null);
+  if (!rate && cur === 'COP') rate = (await window.CZ.fetchRate().catch(() => null)) || Number(settings.cop_rate) || 4000;
+  adminRate = adminRate || rate;
+  const toUsd = v => v === null || v === undefined ? null : cur === 'COP' ? Math.round(v / rate * 100) / 100 : v;
+  const now = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_now) : null, was = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_was) : null;
+  const put = (id, v) => { if (v === null || v === undefined || v === '') return false; $(id).value = v; flash(id); return true; };
+  const filled = [];
+  if (put('a-title', (r.title || '').slice(0, 120))) filled.push('título');
+  if (r.image && put('a-imgurl', r.image)) { window.CZ.imgPreview('a'); flash('a-prev'); filled.push('foto'); }
+  if (put('a-was', was)) filled.push('precio antes');
+  if (put('a-now', now)) filled.push('precio ahora');
+  if (r.code) { put('a-code', r.code); filled.push('código'); if (r.code_included) { $('a-coff').value = ''; } }
+  if (r.store) { const known = window.CZ.STORES.includes(r.store); $('a-store').value = known ? r.store : 'Otra tienda'; $('a-store2').value = known ? '' : r.store; $('a-store2-l').hidden = known; flash('a-store'); filled.push('tienda'); }
+  if (r.shipping) { $('a-ship').value = r.shipping; flash('a-ship'); filled.push('envío'); }
+  const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(r.url || url).hostname; } catch (e) { return ''; } })());
+  if (isAmz) { const c = window.CZ.amazonParse(r.url || url); put('a-link', c && c.asin ? c.clean : (r.url || url)); }
+  copHint(); window.CZ.calcBox('a');
+  const pct = r.price_was && r.price_now ? Math.round((1 - r.price_now / r.price_was) * 100) : (r.pct ? Math.round(r.pct) : 0);
+  const fmtCop = v => '$' + Math.round(v).toLocaleString('es-CO');
+  const line = (lab, orig, usd) => orig ? '<div><span>' + lab + '</span><b>' + (cur === 'COP' ? fmtCop(orig) + ' COP <i>→</i> ' + window.CZ.money(usd) : window.CZ.money(usd || orig) + (rate ? ' <i>≈</i> ' + window.CZ.cop(usd || orig, rate) + ' COP' : '')) + '</b></div>' : '';
+  out.innerHTML = '<div class="imp-card">' + (r.image ? '<img src="' + esc(r.image) + '" alt="">' : '<span class="imp-noimg">📦</span>') +
+    '<div class="imp-info"><b class="imp-t">' + esc(r.title || 'Sin título') + '</b>' +
+    '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (r.store ? '<span>🛒 ' + esc(r.store) + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
+    '<div class="imp-prices">' + line('Antes', r.price_was, was) + line('Oferta', r.price_now, now) + '</div>' +
+    (r.code && r.code_included ? '<p class="imp-note">El precio de oferta ya incluye el código, por eso no hace falta poner el % del código.</p>' : '') +
+    (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-note bad">Los precios vienen en ' + esc(cur) + '; escríbelos en dólares a mano.</p>' : '') +
+    (cur === 'COP' ? '<p class="imp-note">Tasa usada: 1 USD = ' + fmtCop(rate) + ' COP (la misma de la tienda).</p>' : '') + '</div></div>' +
+    '<p class="imp-msg ok">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '. Revisa y ajusta lo que quieras.</p>' +
+    (isAmz ? '' : '<p class="imp-msg warn">👉 Ahora pega en <b>Link de la promoción</b> tu link de Amazon con tu ID de afiliado.</p>');
+  if (!isAmz) { flash('a-link'); $('a-link').classList.add('need'); }
+}
+$('imp-go').addEventListener('click', importLink);
+$('imp-url').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); importLink(); } });
+$('imp-url').addEventListener('paste', () => setTimeout(importLink, 60));
+$('a-link').addEventListener('input', () => $('a-link').classList.remove('need'));
 let adminRate = null;
 const copHint = async () => {
   const w = $('a-was').value, n = $('a-now').value; if (w === '' && n === '') { $('a-cop').textContent = ''; return; }
@@ -168,7 +292,7 @@ const copHint = async () => {
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
-const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -223,6 +347,7 @@ function renderAdmin() {
   if (!role) return;
   const pend = deals.filter(d => d.status === 'pend'), pub = deals.filter(d => d.status === 'pub' && live(d));
   const nb = $('nb'); if (nb) { nb.textContent = pend.length; nb.hidden = !pend.length; }
+  const nb2 = $('nb2'); if (nb2) { nb2.textContent = pend.length; nb2.hidden = !pend.length; }
   const mine = profiles.find(p => p.id === me.id);
   $('me-name').textContent = (mine && mine.name) || me.email; $('me-role').textContent = ROLE[role] + ' · ' + me.email;
   $('undo').hidden = !undo;

@@ -198,7 +198,7 @@
     const d = withCode({ code: v('code').trim(), code_off: v('coff'), code_type: v('ctype'), price_now: now, price_was: was });
     const L = ['<div><span>Precio actual</span><b>' + both(now) + '</b></div>'];
     if (d._code) L.push('<div><span>Código ' + esc(d.code.toUpperCase()) + '</span><b class="minus">− ' + (d.code_type === 'usd' ? money(d.code_off) : Number(d.code_off) + '% (' + money(now - d.price_now) + ')') + '</b></div>', '<div class="fin"><span>Precio final con código</span><b>' + both(d.price_now) + '</b></div>');
-    else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Escribe cuánto descuenta el código para ver el precio final.</div>');
+    else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Si el precio ahora todavía no tiene el código aplicado, escribe cuánto descuenta para ver el precio final.</div>');
     const p2 = pct(d); if (p2) L.push('<div class="tot"><span>Descuento total</span><b>' + p2 + '%' + (p2 > 50 ? ' 🔥' : '') + '</b></div>');
     box.innerHTML = L.join(''); box.hidden = false;
   };
