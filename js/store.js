@@ -92,7 +92,7 @@ function renderFilters() {
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
     sec('🗂️ Categorías', [['all', 'Todas']].concat(CATS).map(c => opt('cat', c[0], c[1], c[0] === 'all' ? L.length : count(d => d.category === c[0]), cat === c[0])).join('')) +
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
-    sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código (ya aplicado)']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
+    sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Descuento sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
     '<a class="fsend" href="#enviar">📣 ¿Viste una oferta?<b>Envíala aquí</b></a>';
 }
@@ -145,7 +145,7 @@ function mini(d) {
     '<div class="mpic">' + pic(d) +
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
-      (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '<span class="mcode none">Sin código</span>') +
+      (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '<span class="mcode none">✓ No necesita código</span>') +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + '</span>' + (p ? '<span class="mpct">' + p + '%</span>' : '') +
       '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
@@ -254,7 +254,7 @@ function card(d, isHot) {
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '" title="Sí funcionó">👍 ' + x.ok + '</button>' +
       '<button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '" title="No funcionó">👎 ' + x.ko + '</button></div>'
-      : '<p class="nocode">✓ Sin código: el descuento ya está aplicado</p>') +
+      : '<p class="nocode">✓ Descuento sin código: no necesitas ningún código</p>') +
     '<a class="go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción</a>' +
     '<div class="social">' +
       '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || '') + '</span></button>' +
@@ -366,7 +366,7 @@ function detail(d) {
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
-      : '<p class="nocode">✓ Sin código: el descuento ya está aplicado</p>') +
+      : '<p class="nocode">✓ Descuento sin código: no necesitas ningún código</p>') +
     '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>' +
     '<div class="social pd-social">' +
       '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
