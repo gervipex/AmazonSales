@@ -608,3 +608,15 @@ textarea.desc-in{min-height:160px;line-height:1.5}
 input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s ease-in-out 3}
 @keyframes impneed{50%{outline-color:#ff7a1a00}}
 @media(max-width:520px){.imp-card{flex-direction:column}.imp-card img,.imp-noimg{width:100%;height:160px}}
+/* Detalle compacto: foto fija a la izquierda, descripción de 5 líneas con "Ver más" */
+.pd{align-items:start}
+.pd-pic{min-height:0;aspect-ratio:1/1;position:sticky;top:0;align-self:start}
+.pd-info{gap:10px;padding:24px 26px 20px}
+.pd-dsec{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
+.pd-dsec h3{font:700 15px/1.2 "Space Grotesk",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+.pd-dsec .pd-desc{background:none;padding:0;font-size:15px;line-height:1.55}
+.pd-desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+.pd-more{justify-self:start;border:0;background:none;color:var(--hot);font:700 14px Inter,sans-serif;padding:4px 0;cursor:pointer}
+.pd-more:hover{text-decoration:underline}
+.pd-more[hidden]{display:none}
+@media(max-width:760px){.pd-pic{position:relative;aspect-ratio:auto;height:min(34dvh,260px)}.pd-info{padding:16px 16px 22px}}

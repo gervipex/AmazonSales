@@ -337,7 +337,7 @@ function redraw(id, pop) {
   const el = document.getElementById('p-' + id);
   if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot'));
   for (const m of document.querySelectorAll('.mdeal[data-id="' + CSS.escape(id) + '"]')) m.outerHTML = mini(d);
-  if (detId === id && $('pdlg').open) $('pd-body').innerHTML = detail(d);
+  if (detId === id && $('pdlg').open) { const wasOpen = $('pd-desc') && !$('pd-desc').classList.contains('clamp'); $('pd-body').innerHTML = detail(d); descClamp(); if (wasOpen) $('pd-more').click(); }
   if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like, #pd-body .like')) { l.classList.add('pop'); burst(l); }
 }
 function burst(el) {
@@ -373,7 +373,6 @@ function detail(d) {
     '<div class="pd-pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') + '</div>' +
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
-    (d.description ? '<p class="pd-desc">' + esc(d.description) + '</p>' : '') +
     '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
@@ -384,11 +383,25 @@ function detail(d) {
       '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
       '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>' +
       '<button type="button" class="soc" data-act="share">' + IC.share + '<span>Compartir</span></button>' +
-    '</div></div></div>';
+    '</div>' +
+    (d.description ? '<section class="pd-dsec"><h3>Descripción</h3><p class="pd-desc clamp" id="pd-desc">' + esc(d.description) + '</p><button type="button" class="pd-more" id="pd-more" aria-expanded="false" aria-controls="pd-desc" hidden>Ver más ▾</button></section>' : '') +
+    '</div></div>';
 }
+// Descripción: 5 líneas y "Ver más".
+function descClamp() {
+  const p = $('pd-desc'), b = $('pd-more'); if (!p || !b) return;
+  b.hidden = !(p.scrollHeight > p.clientHeight + 2);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pd-more'); if (!b) return;
+  const p = $('pd-desc'), open = p.classList.toggle('clamp') === false;
+  b.setAttribute('aria-expanded', open); b.textContent = open ? 'Ver menos ▴' : 'Ver más ▾';
+  if (!open) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
 function openDetail(id) {
   const d = deals.find(x => x.id === id); if (!d) return;
   detId = id; $('pd-body').innerHTML = detail(d);
+  requestAnimationFrame(descClamp);
   const dl = $('pdlg'); dl.classList.remove('closing');
   if (!dl.open) dl.showModal();
   $('pd-body').scrollTop = 0;
