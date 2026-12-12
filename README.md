@@ -18,6 +18,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `supabase/precios.sql` | Mostrar los precios en pesos colombianos (tasa del día o fija). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/flyers.sql` | Flyers que rotan en la portada, manejables desde el panel. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/tiendas.sql` | Campo "Tienda" en cada promoción. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
+| `supabase/descripcion.sql` | Descripciones de hasta 2000 caracteres. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `_headers`, `robots.txt`, `.nojekyll` | Seguridad del navegador, que Google no indexe el panel y que GitHub Pages publique todo tal cual |
 
 No hay que compilar nada: son archivos estáticos.

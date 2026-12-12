@@ -56,7 +56,7 @@
     '<label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
-    '<label>Descripción corta <small>opcional</small><textarea id="' + p + '-desc" maxlength="300"></textarea></label>' +
+    '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
     (withImage ? '<label>Imagen <small>opcional, JPG o PNG</small><input id="' + p + '-img" type="file" accept="image/*"></label>' : '') + (extra || '') +
     '<p class="err" id="' + p + '-err" role="alert"></p><div class="acts"><button class="btn" type="submit" id="' + p + '-save">' + btn + '</button><button class="btn alt" type="button" id="' + p + '-cancel" hidden>Cancelar</button></div>';
 
@@ -81,9 +81,12 @@
     const map = { title: 'title', link: 'link', code: 'code', was: 'price_was', now: 'price_now', cat: 'category', exp: 'expires_on', desc: 'description' };
     for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
     if ($(p + '-img')) $(p + '-img').value = '';
+    if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     const s = d.store || 'Amazon', known = STORES.includes(s);
     $(p + '-store').value = known ? s : 'Otra tienda'; $(p + '-store2').value = known ? '' : s; $(p + '-store2-l').hidden = known;
   };
+  // Contador de caracteres de la descripción.
+  document.addEventListener('input', e => { if (e.target.id && e.target.id.endsWith('-desc')) { const n = document.getElementById(e.target.id + '-n'); if (n) n.textContent = e.target.value.length + ' / 2000'; } });
   // Muestra el campo de nombre cuando eligen "Otra tienda".
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
@@ -96,6 +99,7 @@
     if (/User already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Usa "Entrar".';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
     if (/Password should/i.test(m)) return 'La contraseña es muy débil: usa al menos 10 caracteres con letras y números.';
+    if (/deals_description_check/i.test(m)) return 'La descripción es más larga de lo que acepta la base. Corre supabase/descripcion.sql en Supabase › SQL Editor (permite hasta 2000 caracteres).';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
     return m;
   };

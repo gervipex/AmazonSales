@@ -50,7 +50,7 @@ create table if not exists public.deals (
   price_now numeric(12, 2) check (price_now >= 0),
   category text not null default 'tec' check (category in ('tec', 'hogar', 'moda', 'belleza', 'jug', 'dep', 'otros')),
   expires_on date,
-  description text not null default '' check (char_length(description) <= 300),
+  description text not null default '' check (char_length(description) <= 2000),
   image_url text not null default '' check (char_length(image_url) <= 1000),
   submitted_by text not null default '' check (char_length(submitted_by) <= 60),
   reject_reason text not null default '' check (char_length(reject_reason) <= 300),
@@ -546,6 +546,11 @@ end $$;
 alter table public.deals add column if not exists store text not null default '' check (char_length(store) <= 40);
 -- Las promociones que ya existen con link de Amazon quedan marcadas como Amazon.
 update public.deals set store = 'Amazon' where store = '' and link ~* '^https?://([a-z0-9-]+\.)*(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)(/|$)';
+
+-- ============ Descripciones largas ============
+-- Permite descripciones de hasta 2000 caracteres.
+alter table public.deals drop constraint if exists deals_description_check;
+alter table public.deals add constraint deals_description_check check (char_length(description) <= 2000);
 
 -- ============ Tu correo de dueño (cámbialo antes de correr) ============
 update public.settings set owner_email = 'gervipexgamer@gmail.com' where id = 1 and owner_email in ('', 'gervipexgamer@gmail.com');
