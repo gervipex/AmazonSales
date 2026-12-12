@@ -223,7 +223,7 @@ function renderAdmin() {
     if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
     if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
-    if (!flyOk) miss.push(['flyers.sql', 'flyers de la portada']);
+    if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/amazonsales/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
