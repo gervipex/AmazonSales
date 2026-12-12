@@ -500,3 +500,31 @@ textarea.desc-in{min-height:160px;line-height:1.5}
 .igoffer .x{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:4px 8px}
 @media(max-width:720px){.ig-wrap{grid-template-columns:1fr}.ig-prev{position:static;max-width:300px;margin:auto}}
 .ig-share{width:100%;font-size:17px;padding:14px;background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af);color:#fff;border:0}
+/* Historias en lote */
+.igb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:0;overflow:auto;scrollbar-width:none}
+.igb::-webkit-scrollbar{display:none}
+.igb-in{max-width:980px;margin:auto;padding:16px 20px 32px;display:grid;gap:14px}
+.igb-top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);padding:6px 0;z-index:1}
+.igb-top h2{font-size:22px}.igb-top .x{background:none;border:0;font-size:24px;color:var(--ink);cursor:pointer;padding:6px 10px}
+.igb-tools{display:flex;flex-wrap:wrap;gap:8px}
+.igb-pick{display:grid;gap:8px}
+.igb-pick label{display:grid;grid-template-columns:auto 56px 1fr;gap:12px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.igb-pick input{width:22px;height:22px}
+.igb-pick .thumb{width:56px;height:56px;border-radius:10px;overflow:hidden;background:#fff;display:grid;place-items:center}
+.igb-pick .thumb img,.igb-pick .thumb svg{width:100%;height:100%;object-fit:contain}
+.igb-pick b{display:block;line-height:1.25}.igb-pick small{color:var(--mute)}
+.igb-ok{color:var(--ok);font-weight:700}
+.igb-big{width:100%;font-size:18px;padding:16px}
+.igb-bar{height:8px;background:var(--soft);border-radius:8px;overflow:hidden}.igb-bar i{display:block;height:100%;background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af);transition:width .3s}
+.igb-step{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:24px;align-items:start}
+.igb-cv{aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:#111;box-shadow:0 14px 34px #0004}
+.igb-cv canvas{width:100%;height:100%;display:block}
+.igb-side{display:grid;gap:12px}
+.igb-t{font-size:18px;line-height:1.3}
+.igb-link{background:var(--soft);border-radius:10px;padding:8px 12px;display:grid;gap:2px}.igb-link code{word-break:break-all;font-size:13px}
+.igb-how{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--mute)}
+.igb-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.igb-end{text-align:center;display:grid;gap:12px;justify-items:center;padding:40px 0}
+.pulse{animation:igpulse 1s ease-in-out 3}
+@keyframes igpulse{50%{transform:scale(1.06);box-shadow:0 0 0 6px #dd2a7b44}}
+@media(max-width:720px){.igb-step{grid-template-columns:1fr}.igb-cv{max-width:230px;margin:auto}}

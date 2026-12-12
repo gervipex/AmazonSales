@@ -15,10 +15,10 @@
   const CTAS = { enlace: 'Toca el enlace 👇', bio: 'Link en la bio 🔗', desliza: 'Desliza hacia arriba ⬆️', dm: 'Escríbenos "QUIERO" 💬' };
   const FORMATS = { story: { w: 1080, h: 1920, name: 'Historia 9:16' }, post: { w: 1080, h: 1350, name: 'Publicación 4:5' } };
 
-  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'site' }, imgKey = '', ready = null;
-  try { const o = JSON.parse(localStorage.getItem('ofx-ig') || '{}'); for (const k of Object.keys(st)) if (typeof o[k] === 'string') st[k] = o[k]; } catch (e) {}
+  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'store' }, imgKey = '', ready = null;
+  try { const o = JSON.parse(localStorage.getItem('ofx-ig') || '{}'); for (const k of Object.keys(st)) if (typeof o[k] === 'string') st[k] = o[k]; if (o.v !== 2) st.link = 'store'; } catch (e) {}
   if (!THEMES[st.theme]) st.theme = 'morado'; if (!CTAS[st.cta]) st.cta = 'enlace'; if (!FORMATS[st.fmt]) st.fmt = 'story';
-  const saveSt = () => { try { localStorage.setItem('ofx-ig', JSON.stringify(st)); } catch (e) {} };
+  const saveSt = () => { try { localStorage.setItem('ofx-ig', JSON.stringify(Object.assign({ v: 2 }, st))); } catch (e) {} };
 
   /* ---------- utilidades de dibujo ---------- */
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : (c.moveTo(x + r, y), c.arcTo(x + w, y, x + w, y + h, r), c.arcTo(x + w, y + h, x, y + h, r), c.arcTo(x, y + h, x, y, r), c.arcTo(x, y, x + w, y, r)); c.closePath(); };
@@ -157,7 +157,7 @@
       '<fieldset class="ig-opt"><legend>Diseño</legend><div class="ig-chips" id="ig-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
       '<label>Formato<select id="ig-fmt">' + Object.entries(FORMATS).map(([k, f]) => '<option value="' + k + '">' + f.name + '</option>').join('') + '</select></label>' +
       '<label>Mensaje del botón<select id="ig-cta">' + Object.entries(CTAS).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join('') + '</select></label>' +
-      '<label>Enlace a compartir<select id="ig-link"><option value="site">Página de la promo en Ofertix (cuenta clics)</option><option value="store">Directo a la tienda (con tu ID de afiliado)</option></select></label>' +
+      '<label>Enlace a compartir<select id="ig-link"><option value="store">Directo a la oferta (con tu ID de afiliado)</option><option value="site">Página de la promo en Ofertix</option></select></label>' +
       '<button type="button" class="btn ig-share" id="ig-sh">📤 Compartir en Instagram</button><p class="meta" style="margin-top:-6px">Copia el link y abre el menú para compartir con la imagen lista. En computador la descarga.</p>' +
       '<div class="ig-acts"><button type="button" class="btn alt" id="ig-dl">⬇️ Descargar PNG</button><button type="button" class="btn alt" id="ig-cl">🔗 Copiar enlace</button><button type="button" class="btn alt" id="ig-cp">📝 Copiar texto</button></div>' +
       '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir en Instagram</b> y elige Instagram → Historia. El link ya queda copiado.</li><li>Toca el ícono de stickers → <b>Enlace</b>, pega el link y ponlo en la zona libre de abajo.</li><li>Para una publicación normal usa el formato 4:5, pega el texto copiado y deja el link en tu bio.</li></ol></details>' +
@@ -174,11 +174,14 @@
     $('ig-cl').addEventListener('click', () => copy(theLink(deal), 'Enlace copiado'));
     return dl;
   }
+  // Los avisos deben verse encima de la ventana abierta.
+  const host = () => document.querySelector('dialog[open]') || document.body;
+  const toast = m => { const t = $('toast'); if (t && t.parentNode !== host()) host().appendChild(t); CZ.toast(m); };
   const clip = async t => {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
     try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
   };
-  const copy = async (t, msg) => { if (await clip(t)) CZ.toast(msg); else window.prompt('Copia el texto:', t); };
+  const copy = async (t, msg) => { if (await clip(t)) toast(msg); else window.prompt('Copia el texto:', t); };
   function render() {
     const cv = $('ig-cv'); draw(cv);
     const story = st.fmt === 'story'; $('ig-st').hidden = !story; cv.parentNode.style.aspectRatio = story ? '9 / 16' : '4 / 5';
@@ -189,34 +192,34 @@
   const toBlob = cv => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'); } catch (e) { no(e); } });
   const saveBlob = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   async function download() {
-    try { saveBlob(ready || await toBlob($('ig-cv')), fileName()); CZ.toast('Imagen descargada'); }
-    catch (e) { CZ.toast('La foto no permite descargar. Cambia el link de la imagen o súbela como archivo.'); }
+    try { saveBlob(ready || await toBlob($('ig-cv')), fileName()); toast('Imagen descargada'); }
+    catch (e) { toast('La foto no permite descargar. Cambia el link de la imagen o súbela como archivo.'); }
   }
 
   /* ---------- compartir con un toque ---------- */
   const MSG = 'Link copiado ✅ En Instagram agrega el sticker de Enlace y pega';
-  async function sendFile(blob, name) {
+  async function sendFile(blob, name, onOk) {
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); CZ.toast(MSG); return 'shared'; }
+      try { await navigator.share({ files: [file] }); toast(MSG); if (onOk) onOk(); return 'shared'; }
       catch (e) {
         if (e && e.name === 'AbortError') return 'cancel';
-        if (e && e.name === 'NotAllowedError') { retryBar(blob, name); return 'retry'; }
+        if (e && e.name === 'NotAllowedError') { retryBar(blob, name, onOk); return 'retry'; }
       }
     }
-    saveBlob(blob, name); CZ.toast('Imagen descargada y link copiado ✅ Súbela a Instagram y pega el link en el sticker'); return 'download';
+    saveBlob(blob, name); toast('Imagen descargada y link copiado ✅ Súbela a Instagram y pega el link en el sticker'); if (onOk) onOk(); return 'download';
   }
-  function retryBar(blob, name) {
+  function retryBar(blob, name, onOk) {
     let o = $('ig-retry'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'ig-retry'; o.className = 'igoffer';
     o.innerHTML = '<span>La imagen está lista.</span><button class="btn" type="button">📤 Compartir ahora</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
-    o.querySelector('.btn').onclick = () => { o.remove(); sendFile(blob, name); };
+    o.querySelector('.btn').onclick = () => { o.remove(); sendFile(blob, name, onOk); };
     o.querySelector('.x').onclick = () => o.remove();
-    document.body.appendChild(o);
+    host().appendChild(o);
   }
   async function shareCanvas(cv) {
     const copied = clip(theLink(deal));
-    let b; try { b = ready || await toBlob(cv); } catch (e) { return CZ.toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
+    let b; try { b = ready || await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
     await copied; return sendFile(b, fileName());
   }
   async function prepare(d, settings) {
@@ -228,10 +231,11 @@
   }
   // Un toque desde la lista: usa las últimas opciones elegidas.
   async function quick(d, settings) {
-    CZ.toast('Preparando la imagen…');
+    toast('Preparando la imagen…');
+    deal = d; sets = settings || {};
     const copied = clip(theLink(d));
     await prepare(d, settings); const cv = document.createElement('canvas'); draw(cv);
-    let b; try { b = await toBlob(cv); } catch (e) { return CZ.toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
+    let b; try { b = await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
     await copied; return sendFile(b, fileName());
   }
 
@@ -244,5 +248,70 @@
     $('ig-note').textContent = real ? 'Vista previa. La imagen final mide ' + FORMATS[st.fmt].w + '×' + FORMATS[st.fmt].h + ' px.' : 'No se pudo cargar la foto del producto; se usa un ícono. Puedes cambiar el link de la imagen en Editar.';
   }
 
-  window.IG = { open, quick, caption };
+  /* ---------- historias en lote ---------- */
+  const DONE_KEY = 'ofx-ig-done';
+  const doneSet = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
+  const markDone = id => { const s = doneSet(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
+  let B = { list: [], i: 0, sets: {}, blob: null, real: true };
+  function batchUI() {
+    if ($('dlg-igb')) return $('dlg-igb');
+    const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb';
+    dl.innerHTML = '<div class="igb-in"><div class="igb-top"><h2 id="igb-h">📚 Historias en lote</h2><form method="dialog"><button class="x" aria-label="Cerrar">✕</button></form></div><div id="igb-body"></div></div>';
+    document.body.appendChild(dl);
+    dl.addEventListener('click', e => {
+      const b = e.target.closest('[data-b]'); if (!b) return; const a = b.dataset.b;
+      if (a === 'all' || a === 'none') dl.querySelectorAll('.igb-pick input').forEach(x => { x.checked = a === 'all'; });
+      if (a === 'pend') dl.querySelectorAll('.igb-pick input').forEach(x => { x.checked = !doneSet().has(x.value); });
+      if (a === 'start') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); B.list = B.all.filter(d => ids.includes(d.id)); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
+      if (a === 'share') bShare();
+      if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
+      if (a === 'next') { if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
+      if (a === 'prev' && B.i > 0) { B.i--; step(); }
+      if (a === 'pick') pickList();
+    });
+    return dl;
+  }
+  function pickList() {
+    const done = doneSet(); $('igb-h').textContent = '📚 Historias en lote';
+    $('igb-body').innerHTML = B.all.length ? '<p class="meta">Elige las promociones. Luego vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
+      '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Todas</button><button type="button" class="btn alt" data-b="pend">Solo las no compartidas</button><button type="button" class="btn alt" data-b="none">Ninguna</button></div>' +
+      '<div class="igb-pick">' + B.all.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(d) ? '-' + CZ.pct(d) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span>' : '') + '</small></span></label>').join('') + '</div>' +
+      '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button>'
+      : '<p class="meta">No hay promociones publicadas y vigentes.</p>';
+  }
+  async function step() {
+    const d = B.list[B.i], n = B.list.length, link = CZ.withTag(d.link, B.sets.affiliate_tag), done = doneSet().has(d.id);
+    $('igb-h').textContent = 'Historia ' + (B.i + 1) + ' de ' + n;
+    $('igb-body').innerHTML = '<div class="igb-bar"><i style="width:' + Math.round(B.i / n * 100) + '%"></i></div><div class="igb-step"><div class="igb-cv"><canvas id="igb-cv"></canvas></div><div class="igb-side">' +
+      '<b class="igb-t">' + CZ.esc(d.title) + '</b>' + (done ? '<span class="igb-ok">✓ Ya la compartiste</span>' : '') +
+      '<div class="igb-link"><small>Link de la oferta</small><code>' + CZ.esc(link) + '</code></div>' +
+      '<button type="button" class="btn igb-big ig-share" data-b="share" id="igb-sh" disabled>Preparando…</button>' +
+      '<button type="button" class="btn alt" data-b="copy">🔗 Copiar link otra vez</button>' +
+      '<ol class="igb-how"><li>Toca <b>Compartir</b> y elige <b>Instagram → Historia</b>.</li><li>Toca el sticker de <b>Enlace</b> y pega (el link ya está copiado).</li><li>Publica y vuelve aquí para la siguiente.</li></ol>' +
+      '<div class="igb-nav"><button type="button" class="btn alt" data-b="prev"' + (B.i ? '' : ' disabled') + '>◀ Anterior</button><button type="button" class="btn" data-b="next" id="igb-next">' + (B.i < n - 1 ? 'Siguiente ▶' : 'Terminar ✓') + '</button></div>' +
+      '<button type="button" class="linkbtn" data-b="pick">Cambiar selección</button></div></div>';
+    B.blob = null;
+    const saved = st.link; st.link = 'store';
+    B.real = await prepare(d, B.sets); st.link = saved;
+    if (B.list[B.i] !== d) return;
+    const cv = $('igb-cv'); draw(cv);
+    try { B.blob = await toBlob(cv); } catch (e) { B.blob = null; }
+    const sh = $('igb-sh'); if (sh) { sh.disabled = !B.blob; sh.textContent = B.blob ? '📤 Compartir' : 'La foto no permite compartir'; }
+  }
+  async function bShare() {
+    const d = B.list[B.i]; if (!B.blob) return;
+    const copied = clip(CZ.withTag(d.link, B.sets.affiliate_tag));
+    await copied; await sendFile(B.blob, fileName(), () => { markDone(d.id); const nx = $('igb-next'); if (nx) nx.classList.add('pulse'); });
+  }
+  function finish() {
+    const done = doneSet(), k = B.list.filter(d => done.has(d.id)).length;
+    $('igb-h').textContent = '¡Listo!';
+    $('igb-body').innerHTML = '<div class="igb-end"><div style="font-size:64px">🎉</div><p>Compartiste <b>' + k + ' de ' + B.list.length + '</b> historias.</p><button type="button" class="btn igb-big" data-b="pick">Volver a la lista</button></div>';
+  }
+  function batch(all, settings) {
+    B.all = all || []; B.sets = settings || {};
+    const dl = batchUI(); pickList(); if (!dl.open) dl.showModal();
+  }
+
+  window.IG = { open, quick, caption, batch };
 })();

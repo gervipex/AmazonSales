@@ -284,6 +284,7 @@ $('com-list').addEventListener('click', async e => {
   }
 });
 
+$('ig-batch').addEventListener('click', () => window.IG && window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings));
 const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();
