@@ -217,6 +217,14 @@ function renderAdmin() {
   $('me-name').textContent = (mine && mine.name) || me.email; $('me-role').textContent = ROLE[role] + ' · ' + me.email;
   $('undo').hidden = !undo;
   if (sec === 'res') {
+    // Avisa qué archivos SQL faltan por correr en Supabase.
+    const miss = [];
+    if (settings.noCurrency) miss.push(['precios.sql', 'precios en pesos']);
+    if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
+    if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
+    if (!flyOk) miss.push(['flyers.sql', 'flyers de la portada']);
+    $('migr').hidden = !miss.length;
+    $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/amazonsales/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
     const soon = pub.filter(d => d.expires_on).sort((a, b) => daysLeft(a.expires_on) - daysLeft(b.expires_on)).slice(0, 4);
@@ -381,7 +389,7 @@ async function renderMfa() {
 /* ---------- Ajustes ---------- */
 $('fc').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = { site: $('c-site').value.trim() || 'Ofertix', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: $('c-price').checked, updated_at: new Date().toISOString() };
+  const v = { site: $('c-site').value.trim() || 'Ofertix', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };
   if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
 });

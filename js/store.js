@@ -9,12 +9,12 @@ let fStore = '', fOff = 0, fCode = '', fExp = '';
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
 const storeOf = d => {
   if (d.store && d.store.trim()) return d.store.trim();
-  let h = ''; try { h = new URL(d.link).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return 'Otra tienda'; }
+  let h = ''; try { h = new URL(d.link).hostname.toLowerCase().replace(/^www\./, ''); } catch (e) { return 'Amazon'; }
   if (h === 'a.co' || h === 'amzn.to') return 'Amazon';
   const k = Object.keys(STORES).find(k => h === k || h.startsWith(k + '.') || h.includes('.' + k + '.'));
   if (k) return STORES[k];
   const parts = h.split('.'); const base = parts.length > 2 && parts[parts.length - 2].length <= 3 ? parts[parts.length - 3] : parts[parts.length - 2] || h;
-  return base && base.length > 2 ? base.charAt(0).toUpperCase() + base.slice(1) : 'Otra tienda';
+  return 'Amazon'; // la página es de ofertas de Amazon: si el link no es de otra tienda conocida, se toma como Amazon
 };
 let stats = {}, mine = new Set(), recent = [], openId = null;
 const st = id => stats[id] || (stats[id] = { likes: 0, ok: 0, ko: 0, clicks: 0, comments: 0 });
@@ -141,7 +141,7 @@ function dealFlyers() {
 }
 function mini(d) {
   const p = pct(d), x = st(d.id), heat = score(d);
-  const price = settings.show_prices && d.price_now !== null ? (RATE ? cop(d.price_now, RATE) : money(d.price_now)) : '';
+  const price = d.price_now !== null && d.price_now !== undefined ? (RATE ? cop(d.price_now, RATE) : money(d.price_now)) : '';
   return '<article class="mdeal" data-id="' + esc(d.id) + '">' +
     '<div class="mpic">' + pic(d) +
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
@@ -242,14 +242,14 @@ function priceHTML(d, p) {
 }
 
 function card(d, isHot) {
-  const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = settings.show_prices;
+  const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = true;
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && Date.now() - new Date(d.published_at) < 1728e5;
   const votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
     '<div class="pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
     '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
     '<div class="body"><span class="cat"><b class="store">' + esc(storeOf(d)) + '</b> · ' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
-    (showP && d.price_now !== null ? priceHTML(d, p) : '') +
+    (showP && d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '') +
     '<span class="exp ' + ec + '">' + et + '</span>' +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
@@ -357,7 +357,7 @@ $('sh-copy').addEventListener('click', async e => {
 let detId = null;
 function detail(d) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
-  const price = settings.show_prices && d.price_now !== null ? priceHTML(d, p) : '';
+  const price = d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '';
   return '<div class="pd" data-id="' + esc(d.id) + '">' +
     '<div class="pd-pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') + '</div>' +
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
@@ -469,7 +469,7 @@ async function load() {
     })()
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
-  RATE = settings.show_prices ? await copRate(settings) : null;
+  RATE = await copRate(settings);
   loadFlyers();
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
