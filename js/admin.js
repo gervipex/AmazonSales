@@ -183,9 +183,11 @@ $('fa').addEventListener('submit', async e => {
     if (f) d.image_url = await uploadImage(f);
     let r;
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
-    else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x), d); if (!r.error) toast('Promoción publicada'); }
+    else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
+    const newId = !editing && r.data && r.data[0] && r.data[0].id;
     resetA(); await loadAll(); go('pro');
+    if (newId) igOffer(newId);
   } catch (er) { $('a-err').textContent = humanError(er); }
   finally { $('a-save').disabled = false; }
 });
@@ -197,7 +199,7 @@ const actions = d => {
   const id = esc(d.id), s = stOf(d);
   if (s === 'pend') return '<button class="ap" data-a="ok" data-id="' + id + '">Aprobar</button><button data-a="ed" data-id="' + id + '">Revisar y editar</button><button class="rj" data-a="rj" data-id="' + id + '">Rechazar</button>';
   if (s === 'rej') return '<button data-a="back" data-id="' + id + '">Volver a revisar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
-  return '<button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
+  return '<button data-a="ig" data-id="' + id + '" title="Crear imagen para Instagram">📸 Instagram</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
@@ -278,6 +280,15 @@ $('com-list').addEventListener('click', async e => {
   }
 });
 
+const igOffer = id => {
+  const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
+  let o = $('igoffer'); if (o) o.remove();
+  o = document.createElement('div'); o.id = 'igoffer'; o.className = 'igoffer'; o.setAttribute('role', 'status');
+  o.innerHTML = '<span>✅ Publicada. ¿La compartes en Instagram?</span><button class="btn" type="button">📸 Descargar para Instagram</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
+  o.querySelector('.btn').onclick = () => { o.remove(); window.IG.open(d, settings); };
+  o.querySelector('.x').onclick = () => o.remove();
+  document.body.appendChild(o); setTimeout(() => o.isConnected && o.remove(), 15000);
+};
 const confirmBox = (t, m) => new Promise(ok => { const d = $('dlg-del'); $('del-t').textContent = t; $('del-m').textContent = m; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
 const run = async (p, okMsg) => { const { error } = await p; if (error) { toast(humanError(error)); return false; } if (okMsg) toast(okMsg); await loadAll(); renderAdmin(); return true; };
 const pick = d => { const o = Object.assign({}, d); delete o.created_by; return o; };
@@ -286,6 +297,7 @@ $('app').addEventListener('click', async e => {
   const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
   const b = e.target.closest('[data-a]'); if (!b) return;
   const d = deals.find(x => x.id === b.dataset.id); if (!d) return; const a = b.dataset.a;
+  if (a === 'ig') return window.IG && window.IG.open(d, settings);
   if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
