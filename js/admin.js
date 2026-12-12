@@ -203,7 +203,7 @@ const actions = d => {
   const id = esc(d.id), s = stOf(d);
   if (s === 'pend') return '<button class="ap" data-a="ok" data-id="' + id + '">Aprobar</button><button data-a="ed" data-id="' + id + '">Revisar y editar</button><button class="rj" data-a="rj" data-id="' + id + '">Rechazar</button>';
   if (s === 'rej') return '<button data-a="back" data-id="' + id + '">Volver a revisar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
-  return '<button data-a="ig" data-id="' + id + '" title="Crear imagen para Instagram">📸 Instagram</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
+  return '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
@@ -288,8 +288,10 @@ const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();
   o = document.createElement('div'); o.id = 'igoffer'; o.className = 'igoffer'; o.setAttribute('role', 'status');
-  o.innerHTML = '<span>✅ Publicada. ¿La compartes en Instagram?</span><button class="btn" type="button">📸 Descargar para Instagram</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
-  o.querySelector('.btn').onclick = () => { o.remove(); window.IG.open(d, settings); };
+  o.innerHTML = '<span>✅ Publicada. ¿La compartes en Instagram?</span><button class="btn" type="button">📤 Compartir en Instagram</button><button class="btn alt" type="button">📸 Diseño</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
+  const bs = o.querySelectorAll('.btn');
+  bs[0].onclick = () => { o.remove(); window.IG.quick(d, settings); };
+  bs[1].onclick = () => { o.remove(); window.IG.open(d, settings); };
   o.querySelector('.x').onclick = () => o.remove();
   document.body.appendChild(o); setTimeout(() => o.isConnected && o.remove(), 15000);
 };
@@ -301,6 +303,7 @@ $('app').addEventListener('click', async e => {
   const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
   const b = e.target.closest('[data-a]'); if (!b) return;
   const d = deals.find(x => x.id === b.dataset.id); if (!d) return; const a = b.dataset.a;
+  if (a === 'igq') return window.IG && window.IG.quick(d, settings);
   if (a === 'ig') return window.IG && window.IG.open(d, settings);
   if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }

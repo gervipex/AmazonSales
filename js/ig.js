@@ -15,7 +15,10 @@
   const CTAS = { enlace: 'Toca el enlace 👇', bio: 'Link en la bio 🔗', desliza: 'Desliza hacia arriba ⬆️', dm: 'Escríbenos "QUIERO" 💬' };
   const FORMATS = { story: { w: 1080, h: 1920, name: 'Historia 9:16' }, post: { w: 1080, h: 1350, name: 'Publicación 4:5' } };
 
-  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'site' };
+  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'site' }, imgKey = '', ready = null;
+  try { const o = JSON.parse(localStorage.getItem('ofx-ig') || '{}'); for (const k of Object.keys(st)) if (typeof o[k] === 'string') st[k] = o[k]; } catch (e) {}
+  if (!THEMES[st.theme]) st.theme = 'morado'; if (!CTAS[st.cta]) st.cta = 'enlace'; if (!FORMATS[st.fmt]) st.fmt = 'story';
+  const saveSt = () => { try { localStorage.setItem('ofx-ig', JSON.stringify(st)); } catch (e) {} };
 
   /* ---------- utilidades de dibujo ---------- */
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : (c.moveTo(x + r, y), c.arcTo(x + w, y, x + w, y + h, r), c.arcTo(x + w, y + h, x, y + h, r), c.arcTo(x, y + h, x, y, r), c.arcTo(x, y, x + w, y, r)); c.closePath(); };
@@ -155,44 +158,91 @@
       '<label>Formato<select id="ig-fmt">' + Object.entries(FORMATS).map(([k, f]) => '<option value="' + k + '">' + f.name + '</option>').join('') + '</select></label>' +
       '<label>Mensaje del botón<select id="ig-cta">' + Object.entries(CTAS).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join('') + '</select></label>' +
       '<label>Enlace a compartir<select id="ig-link"><option value="site">Página de la promo en Ofertix (cuenta clics)</option><option value="store">Directo a la tienda (con tu ID de afiliado)</option></select></label>' +
-      '<div class="ig-acts"><button type="button" class="btn" id="ig-dl">⬇️ Descargar PNG</button><button type="button" class="btn alt" id="ig-cl">🔗 Copiar enlace</button><button type="button" class="btn alt" id="ig-cp">📝 Copiar texto</button></div>' +
-      '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Descarga la imagen y copia el enlace.</li><li>En Instagram crea una historia con la imagen.</li><li>Toca el ícono de stickers → <b>Enlace</b>, pega el link y ponlo en la zona libre de abajo.</li><li>Para una publicación normal usa el formato 4:5, pega el texto copiado y deja el link en tu bio.</li></ol></details>' +
+      '<button type="button" class="btn ig-share" id="ig-sh">📤 Compartir en Instagram</button><p class="meta" style="margin-top:-6px">Copia el link y abre el menú para compartir con la imagen lista. En computador la descarga.</p>' +
+      '<div class="ig-acts"><button type="button" class="btn alt" id="ig-dl">⬇️ Descargar PNG</button><button type="button" class="btn alt" id="ig-cl">🔗 Copiar enlace</button><button type="button" class="btn alt" id="ig-cp">📝 Copiar texto</button></div>' +
+      '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir en Instagram</b> y elige Instagram → Historia. El link ya queda copiado.</li><li>Toca el ícono de stickers → <b>Enlace</b>, pega el link y ponlo en la zona libre de abajo.</li><li>Para una publicación normal usa el formato 4:5, pega el texto copiado y deja el link en tu bio.</li></ol></details>' +
       '<form method="dialog"><button class="btn alt" style="width:100%">Cerrar</button></form></div></div>';
     document.body.appendChild(dl);
-    const re = () => render();
+    const re = () => { saveSt(); render(); };
     $('ig-th').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { st.theme = b.dataset.th; re(); } });
     $('ig-fmt').addEventListener('change', e => { st.fmt = e.target.value; re(); });
     $('ig-cta').addEventListener('change', e => { st.cta = e.target.value; re(); });
-    $('ig-link').addEventListener('change', e => { st.link = e.target.value; });
+    $('ig-link').addEventListener('change', e => { st.link = e.target.value; saveSt(); });
+    $('ig-sh').addEventListener('click', () => shareCanvas($('ig-cv')));
     $('ig-dl').addEventListener('click', download);
     $('ig-cp').addEventListener('click', () => copy(caption(deal), 'Texto copiado'));
     $('ig-cl').addEventListener('click', () => copy(theLink(deal), 'Enlace copiado'));
     return dl;
   }
-  const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); CZ.toast(msg); } catch (e) { window.prompt('Copia el texto:', t); } };
+  const clip = async t => {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
+  };
+  const copy = async (t, msg) => { if (await clip(t)) CZ.toast(msg); else window.prompt('Copia el texto:', t); };
   function render() {
     const cv = $('ig-cv'); draw(cv);
     const story = st.fmt === 'story'; $('ig-st').hidden = !story; cv.parentNode.style.aspectRatio = story ? '9 / 16' : '4 / 5';
     $('ig-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
+    ready = null; toBlob(cv).then(b => { ready = b; }).catch(() => {});
   }
-  function download() {
-    const cv = $('ig-cv'); const name = 'ofertix-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
-    try {
-      cv.toBlob(b => { if (!b) return CZ.toast('No se pudo crear la imagen'); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); CZ.toast('Imagen descargada'); }, 'image/png');
-    } catch (e) { CZ.toast('La foto no permite descargar. Cambia el link de la imagen o súbela como archivo.'); }
+  const fileName = () => 'ofertix-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
+  const toBlob = cv => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'); } catch (e) { no(e); } });
+  const saveBlob = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  async function download() {
+    try { saveBlob(ready || await toBlob($('ig-cv')), fileName()); CZ.toast('Imagen descargada'); }
+    catch (e) { CZ.toast('La foto no permite descargar. Cambia el link de la imagen o súbela como archivo.'); }
+  }
+
+  /* ---------- compartir con un toque ---------- */
+  const MSG = 'Link copiado ✅ En Instagram agrega el sticker de Enlace y pega';
+  async function sendFile(blob, name) {
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); CZ.toast(MSG); return 'shared'; }
+      catch (e) {
+        if (e && e.name === 'AbortError') return 'cancel';
+        if (e && e.name === 'NotAllowedError') { retryBar(blob, name); return 'retry'; }
+      }
+    }
+    saveBlob(blob, name); CZ.toast('Imagen descargada y link copiado ✅ Súbela a Instagram y pega el link en el sticker'); return 'download';
+  }
+  function retryBar(blob, name) {
+    let o = $('ig-retry'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'ig-retry'; o.className = 'igoffer';
+    o.innerHTML = '<span>La imagen está lista.</span><button class="btn" type="button">📤 Compartir ahora</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
+    o.querySelector('.btn').onclick = () => { o.remove(); sendFile(blob, name); };
+    o.querySelector('.x').onclick = () => o.remove();
+    document.body.appendChild(o);
+  }
+  async function shareCanvas(cv) {
+    const copied = clip(theLink(deal));
+    let b; try { b = ready || await toBlob(cv); } catch (e) { return CZ.toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
+    await copied; return sendFile(b, fileName());
+  }
+  async function prepare(d, settings) {
+    deal = d; sets = settings || {};
+    try { await Promise.all([document.fonts.load('700 60px "Space Grotesk"'), document.fonts.load('500 30px "Inter"'), document.fonts.load('700 30px "Inter"')]); } catch (e) {}
+    const key = (d.image_url || '') + '|' + d.category;
+    const [r, im] = await Promise.all([CZ.copRate(sets).catch(() => null), imgKey === key && img ? Promise.resolve({ i: img, real: !!d.image_url }) : getImage(d)]);
+    rate = r; img = im.i; imgKey = key; return im.real;
+  }
+  // Un toque desde la lista: usa las últimas opciones elegidas.
+  async function quick(d, settings) {
+    CZ.toast('Preparando la imagen…');
+    const copied = clip(theLink(d));
+    await prepare(d, settings); const cv = document.createElement('canvas'); draw(cv);
+    let b; try { b = await toBlob(cv); } catch (e) { return CZ.toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
+    await copied; return sendFile(b, fileName());
   }
 
   async function open(d, settings) {
-    deal = d; sets = settings || {};
     const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
     $('ig-fmt').value = st.fmt; $('ig-cta').value = st.cta; $('ig-link').value = st.link;
     if (!dl.open) dl.showModal();
-    try { await Promise.all([document.fonts.load('700 60px "Space Grotesk"'), document.fonts.load('500 30px "Inter"'), document.fonts.load('700 30px "Inter"')]); } catch (e) {}
-    const [r, im] = await Promise.all([CZ.copRate(sets).catch(() => null), imgSrc === d.image_url && img ? Promise.resolve({ i: img, real: true }) : getImage(d)]);
-    rate = r; img = im.i; imgSrc = d.image_url;
+    const real = await prepare(d, settings);
     render();
-    $('ig-note').textContent = im.real ? 'Vista previa. La imagen final mide ' + FORMATS[st.fmt].w + '×' + FORMATS[st.fmt].h + ' px.' : 'No se pudo cargar la foto del producto; se usa un ícono. Puedes cambiar el link de la imagen en Editar.';
+    $('ig-note').textContent = real ? 'Vista previa. La imagen final mide ' + FORMATS[st.fmt].w + '×' + FORMATS[st.fmt].h + ' px.' : 'No se pudo cargar la foto del producto; se usa un ícono. Puedes cambiar el link de la imagen en Editar.';
   }
 
-  window.IG = { open, caption };
+  window.IG = { open, quick, caption };
 })();
