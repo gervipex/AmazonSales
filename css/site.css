@@ -622,3 +622,16 @@ input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s eas
 @media(max-width:760px){.pd-pic{position:relative;aspect-ratio:auto;height:min(34dvh,260px)}.pd-info{padding:16px 16px 22px}}
 @media(min-width:761px){.pd-pic{align-self:center;position:relative;top:auto;margin:0 0 0 18px;border-radius:18px;overflow:hidden}}
 .imp-row #imp-clr{padding:0 12px}@media(max-width:520px){.imp-row{flex-wrap:wrap}.imp-row input{flex:1 1 100%}.imp-row .btn{flex:1}}
+/* Foto del detalle: tarjeta flotante sobre la misma foto difuminada */
+.pd-pic,.pd-pic.noimg{position:relative;align-self:stretch;aspect-ratio:auto;margin:0;min-height:420px;overflow:hidden;display:grid;place-items:center;padding:34px;background:radial-gradient(circle at 30% 20%,#5b2d8c,#241534 70%);border-radius:0;top:auto}
+.pd-bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(34px) saturate(1.4) brightness(.7);transform:scale(1.15)}
+.pd-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#0005);pointer-events:none}
+.pd-card{position:relative;z-index:1;width:min(100%,400px);aspect-ratio:1/1;background:#fff;border-radius:20px;box-shadow:0 24px 50px #0007,0 0 0 1px #ffffff40;display:grid;place-items:center;padding:18px;animation:pdcard .45s cubic-bezier(.2,.9,.3,1.1) both}
+.pd-card img{position:static;width:100%;height:100%;object-fit:contain;background:none}
+.pd-card svg{width:60%;height:auto}
+@keyframes pdcard{from{transform:translateY(16px) scale(.94);opacity:0}}
+.pd-pic .off{z-index:2;top:18px;left:18px}
+.pd-store{position:absolute;z-index:2;left:18px;bottom:18px;background:#ffffffe6;color:#241534;font:700 13px Inter,sans-serif;padding:6px 12px;border-radius:999px;box-shadow:0 6px 16px #0004;backdrop-filter:blur(6px)}
+@media(min-width:761px){.pd-pic{border-radius:22px 0 0 22px}}
+@media(max-width:760px){.pd-pic,.pd-pic.noimg{min-height:0;height:min(40dvh,300px);padding:18px}.pd-card{width:min(100%,calc(min(40dvh,300px) - 36px));height:auto;padding:12px}.pd-pic .off{top:14px;left:14px}.pd-store{left:14px;bottom:14px}}
+@media(prefers-reduced-motion:reduce){.pd-card{animation:none}}

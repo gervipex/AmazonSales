@@ -366,11 +366,15 @@ $('sh-copy').addEventListener('click', async e => {
 
 // Detalle de la promoción: una capa que sube sobre el fondo difuminado.
 let detId = null;
+const bgUrl = d => d.image_url && /^https:\/\/[^\s'"()\\]+$/.test(d.image_url) ? d.image_url : '';
 function detail(d) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   const price = d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '';
   return '<div class="pd" data-id="' + esc(d.id) + '">' +
-    '<div class="pd-pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="pd-pic' + (bgUrl(d) ? '' : ' noimg') + '">' + (bgUrl(d) ? '<div class="pd-bg" aria-hidden="true" style="background-image:url(\'' + esc(bgUrl(d)) + '\')"></div>' : '') +
+      '<div class="pd-card">' + pic(d) + '</div>' +
+      (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
+      '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span></div>' +
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
     '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
