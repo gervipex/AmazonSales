@@ -121,7 +121,7 @@ const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () 
 
 /* ---------- Navegación ---------- */
 const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Flyers', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
 function go(s) {
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
@@ -436,12 +436,12 @@ if (db) {
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
     const v = formVal(); const fu = $('ff-imgurl').value.trim(); v.image_url = $('ff-rmimg').checked ? '' : (/^https:\/\//i.test(fu) ? fu : fImg);
-    if (!v.title) v.title = 'Título del flyer';
+    if (!v.title) v.title = 'Título del banner';
     $('ff-prev').innerHTML = F.slide(v, 1, 'h3');
   };
   const fill = f => {
     fEdit = f ? f.id : null; fImg = (f && f.image_url) || '';
-    $('ff-h').textContent = f ? 'Editar flyer' : 'Nuevo flyer';
+    $('ff-h').textContent = f ? 'Editar banner' : 'Nuevo banner';
     $('ff-kick').value = f ? f.kicker : ''; $('ff-title').value = f ? f.title : ''; $('ff-body').value = f ? f.body : ''; $('ff-cta').value = f ? f.cta : 'Ver ofertas';
     const l = f ? f.link : '#ofertas', known = DEST.some(d => d[0] === l && d[0] !== 'url');
     $('ff-dest').value = known ? l : 'url'; $('ff-url').value = known ? '' : l;
@@ -467,27 +467,27 @@ if (db) {
       if (!fEdit) v.position = flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0;
       const r = fEdit ? await db.from('flyers').update(v).eq('id', fEdit) : await db.from('flyers').insert(v);
       if (r.error) { $('ff-err').textContent = humanError(r.error); return; }
-      db.rpc('log_action', { msg: (fEdit ? 'Editó el flyer “' : 'Creó el flyer “') + v.title + '”' });
-      toast(fEdit ? 'Flyer actualizado' : 'Flyer creado'); fill(null); await loadAll(); renderAdmin();
+      db.rpc('log_action', { msg: (fEdit ? 'Editó el banner “' : 'Creó el banner “') + v.title + '”' });
+      toast(fEdit ? 'Banner actualizado' : 'Banner creado'); fill(null); await loadAll(); renderAdmin();
     } catch (er) { $('ff-err').textContent = humanError(er); }
     finally { $('ff-save').disabled = false; }
   });
   window.renderFlyAdmin = () => {
-    if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los flyers desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los flyers de ejemplo.'; $('fly-list').innerHTML = ''; return; }
+    if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
     const on = flys.filter(f => f.active).length;
-    $('fly-note').textContent = on ? on + (on === 1 ? ' flyer visible' : ' flyers visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay flyers visibles, así que la página muestra los 6 de ejemplo.';
+    $('fly-note').textContent = on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles, así que la página muestra los 6 de ejemplo.';
     $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => '<div class="item fitem' + (f.active ? '' : ' off') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (F.ART[f.art] || '') + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
       '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
-      (flys.length ? '' : '<div class="empty">Aún no tienes flyers propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>');
+      (flys.length ? '' : '<div class="empty">Aún no tienes banners propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>');
     if (!$('ff-prev').innerHTML) fill(null);
   };
   $('fly-list').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'fly-seed') { await run(db.from('flyers').insert(F.DEFAULTS.map((f, i) => ({ ...f, position: i }))), 'Listo: ahora puedes editarlos'); return; }
     if (b.dataset.fed) { fill(flys.find(f => f.id === b.dataset.fed)); $('ff').scrollIntoView({ behavior: 'smooth' }); return; }
-    if (b.dataset.ftog) { const f = flys.find(x => x.id === b.dataset.ftog); await run(db.from('flyers').update({ active: !f.active }).eq('id', f.id), f.active ? 'Flyer oculto' : 'Flyer visible'); return; }
-    if (b.dataset.fdel) { const f = flys.find(x => x.id === b.dataset.fdel); if (await confirmBox('¿Borrar el flyer “' + f.title + '”?', 'Deja de verse en la página.')) { await run(db.from('flyers').delete().eq('id', f.id), 'Flyer borrado'); if (fEdit === f.id) fill(null); } return; }
+    if (b.dataset.ftog) { const f = flys.find(x => x.id === b.dataset.ftog); await run(db.from('flyers').update({ active: !f.active }).eq('id', f.id), f.active ? 'Banner oculto' : 'Banner visible'); return; }
+    if (b.dataset.fdel) { const f = flys.find(x => x.id === b.dataset.fdel); if (await confirmBox('¿Borrar el banner “' + f.title + '”?', 'Deja de verse en la página.')) { await run(db.from('flyers').delete().eq('id', f.id), 'Banner borrado'); if (fEdit === f.id) fill(null); } return; }
     const up = b.dataset.fup, dn = b.dataset.fdown;
     if (up !== undefined || dn !== undefined) {
       const i = +(up ?? dn), j = up !== undefined ? i - 1 : i + 1; if (j < 0 || j >= flys.length) return;
