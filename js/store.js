@@ -88,25 +88,26 @@ function dealFlyers() {
   const top = L.filter(d => score(d) > 0).sort((a, b) => score(b) - score(a));
   const off = L.filter(d => pct(d) >= 15).sort((a, b) => pct(b) - pct(a));
   const out = [];
-  out.push({ deal: 1, theme: 'azul', kicker: '✨ Recién llegadas', title: 'Lo más nuevo', body: 'Las últimas promociones que publicamos.', cta: 'Ver todas', link: '#ofertas', items: fresh.slice(0, 3) });
-  if (top.length) out.push({ deal: 1, theme: 'rojo', kicker: '🔥 La comunidad las ama', title: 'Las más votadas', body: 'Con más me gusta, comentarios y códigos que funcionan.', cta: 'Ver populares', link: '#top', items: top.slice(0, 3) });
-  if (off.length) out.push({ deal: 1, theme: 'verde', kicker: '💸 Descuentazos', title: 'Los mejores descuentos', body: 'Las rebajas más grandes del momento.', cta: 'Ver por descuento', link: '#off', items: off.slice(0, 3) });
+  out.push({ deal: 1, theme: 'azul', kicker: '✨ Recién llegadas', title: 'Lo más nuevo', body: 'Las últimas promociones que publicamos.', cta: 'Ver todas', link: '#ofertas', items: fresh.slice(0, 12) });
+  if (top.length) out.push({ deal: 1, theme: 'rojo', kicker: '🔥 La comunidad las ama', title: 'Las más votadas', body: 'Con más me gusta, comentarios y códigos que funcionan.', cta: 'Ver populares', link: '#top', items: top.slice(0, 12) });
+  if (off.length) out.push({ deal: 1, theme: 'verde', kicker: '💸 Descuentazos', title: 'Los mejores descuentos', body: 'Las rebajas más grandes del momento.', cta: 'Ver por descuento', link: '#off', items: off.slice(0, 12) });
   return out;
 }
 function mini(d) {
-  const p = pct(d), x = st(d.id);
+  const p = pct(d), x = st(d.id), heat = score(d);
+  const price = settings.show_prices && d.price_now !== null ? (RATE ? cop(d.price_now, RATE) : money(d.price_now)) : '';
   return '<article class="mdeal" data-id="' + esc(d.id) + '">' +
-    '<div class="mpic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') + '</div>' +
-    '<div class="mbody"><button type="button" class="mt" data-act="com" title="Ver comentarios">' + esc(d.title) + '</button>' +
-    '<span class="mmeta">' + (settings.show_prices && d.price_now !== null && RATE !== undefined ? '<b>' + (RATE ? cop(d.price_now, RATE) + ' COP' : money(d.price_now)) + '</b> · ' : '') + (d.code ? 'Código <code>' + esc(d.code) + '</code>' : 'Sin código') + '</span>' +
-    '<div class="mact"><button type="button" class="mbtn like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || '') + '</span></button>' +
-    (d.code ? '<button type="button" class="mbtn" data-copy="' + esc(d.code) + '">Copiar</button>' : '') +
-    '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
+    '<div class="mpic">' + pic(d) +
+      '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
+    '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
+      (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '<span class="mcode none">Sin código</span>') +
+      '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + '</span>' + (p ? '<span class="mpct">' + p + '%</span>' : '') +
+      '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
 function dealSlide(f, i) {
   return '<div class="fly fdeal t-' + f.theme + '" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + '">' +
     '<div class="ftxt"><span class="kick">' + esc(f.kicker) + '</span><h2>' + esc(f.title) + '</h2><p>' + esc(f.body) + '</p><a class="fbtn" href="' + f.link + '" data-flink="' + f.link + '">' + esc(f.cta) + ' →</a></div>' +
-    '<div class="mdeals">' + f.items.map(mini).join('') + '</div></div>';
+    '<div class="mwrap"><button type="button" class="mnav prev" data-mnav="-1" aria-label="Ver anteriores">‹</button><div class="mstrip">' + f.items.map(mini).join('') + '</div><button type="button" class="mnav next" data-mnav="1" aria-label="Ver más">›</button></div></div>';
 }
 function renderFlyers() {
   const auto = dealFlyers();
@@ -138,7 +139,8 @@ $('flyers').addEventListener('mouseleave', () => { fpaused = false; });
 $('flyers').addEventListener('focusin', () => { fpaused = true; });
 $('flyers').addEventListener('focusout', () => { fpaused = false; });
 let tx = null, ty = null;
-$('flyers').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+$('flyers').addEventListener('touchstart', e => { if (e.target.closest('.mstrip')) { tx = null; fpaused = true; return; } tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+$('ftrack').addEventListener('click', e => { const n = e.target.closest('[data-mnav]'); if (!n) return; const st = n.parentElement.querySelector('.mstrip'); st.scrollBy({ left: +n.dataset.mnav * st.clientWidth * 0.9, behavior: still ? 'auto' : 'smooth' }); });
 $('flyers').addEventListener('touchend', e => {
   if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goFly(fi + (dx < 0 ? 1 : -1));
@@ -186,7 +188,7 @@ function card(d, isHot) {
   return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
     '<div class="pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') +
     '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
-    '<div class="body"><span class="cat">' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3>' + esc(d.title) + '</h3>' + (d.description ? '<p class="desc">' + esc(d.description) + '</p>' : '') +
+    '<div class="body"><span class="cat">' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     (showP && d.price_now !== null ? priceHTML(d, p) : '') +
     '<span class="exp ' + ec + '">' + et + '</span>' +
     (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
@@ -213,13 +215,16 @@ function renderRecent() {
 
 // Botones de cada tarjeta: copiar, me gusta, funcionó, comentar, compartir e ir a la promoción.
 async function dealClick(e) {
-  const art = e.target.closest('.deal,.mdeal'); if (!art) return;
+  const art = e.target.closest('.deal,.mdeal,.pd'); if (!art) return;
   const id = art.dataset.id, d = deals.find(x => x.id === id);
   if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => {}); return; }
-  const b = e.target.closest('[data-copy],[data-act]'); if (!b) return;
+  const b = e.target.closest('[data-copy],[data-act]');
+  // Tocar la tarjeta (fuera de los botones) abre el detalle.
+  if (!b) { if (!art.classList.contains('pd') && !e.target.closest('a,button,code')) openDetail(id); return; }
   if (b.dataset.copy) return copyCode(b);
   const act = b.dataset.act;
-  if (act === 'com') return openComments(id);
+  if (act === 'det') return openDetail(id);
+  if (act === 'com') { if ($('pdlg').open) closeDetail(true); return openComments(id); }
   if (act === 'share') return share(d);
   react(id, act, b);
 }
@@ -262,7 +267,8 @@ function redraw(id, pop) {
   const el = document.getElementById('p-' + id);
   if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot'));
   for (const m of document.querySelectorAll('.mdeal[data-id="' + CSS.escape(id) + '"]')) m.outerHTML = mini(d);
-  if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like')) { l.classList.add('pop'); burst(l); }
+  if (detId === id && $('pdlg').open) $('pd-body').innerHTML = detail(d);
+  if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like, #pd-body .like')) { l.classList.add('pop'); burst(l); }
 }
 function burst(el) {
   for (let i = 0; i < 6; i++) {
@@ -287,6 +293,45 @@ $('sh-copy').addEventListener('click', async e => {
   try { await navigator.clipboard.writeText(e.currentTarget.dataset.url); toast('Link copiado'); } catch (x) { toast(e.currentTarget.dataset.url); }
   $('shdlg').close();
 });
+
+// Detalle de la promoción: una capa que sube sobre el fondo difuminado.
+let detId = null;
+function detail(d) {
+  const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
+  const price = settings.show_prices && d.price_now !== null ? priceHTML(d, p) : '';
+  return '<div class="pd" data-id="' + esc(d.id) + '">' +
+    '<div class="pd-pic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') + '</div>' +
+    '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
+    '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
+    (d.description ? '<p class="pd-desc">' + esc(d.description) + '</p>' : '') +
+    '<span class="exp ' + ec + '">' + et + '</span>' +
+    (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
+      '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
+      '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
+      : '<p class="nocode">✓ Sin código: el descuento ya está aplicado</p>') +
+    '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>' +
+    '<div class="social pd-social">' +
+      '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
+      '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>' +
+      '<button type="button" class="soc" data-act="share">' + IC.share + '<span>Compartir</span></button>' +
+    '</div></div></div>';
+}
+function openDetail(id) {
+  const d = deals.find(x => x.id === id); if (!d) return;
+  detId = id; $('pd-body').innerHTML = detail(d);
+  const dl = $('pdlg'); dl.classList.remove('closing');
+  if (!dl.open) dl.showModal();
+  $('pd-body').scrollTop = 0;
+}
+function closeDetail(now) {
+  const dl = $('pdlg'); if (!dl.open) return;
+  if (now || still) { dl.close(); return; }
+  dl.classList.add('closing'); setTimeout(() => { dl.classList.remove('closing'); dl.close(); }, 220);
+}
+$('pd-body').addEventListener('click', dealClick);
+$('pdlg').addEventListener('click', e => { if (e.target === $('pdlg') || e.target.closest('[data-close]')) closeDetail(); });
+$('pdlg').addEventListener('cancel', e => { e.preventDefault(); closeDetail(); });
+$('pdlg').addEventListener('close', () => { detId = null; });
 
 // Comentarios
 async function openComments(id) {
@@ -376,6 +421,7 @@ function focusHash() {
   const el = document.getElementById('p-' + m[1]); if (!el) return;
   focused = true;
   el.scrollIntoView({ block: 'center' }); el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 2600);
+  openDetail(m[1]);
 }
 
 // Enviar promoción
