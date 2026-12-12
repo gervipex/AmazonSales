@@ -69,15 +69,22 @@ if (!ready) {
   ];
 }
 
-const allCats = [['all', 'Todas']].concat(CATS);
-$('scat').innerHTML = allCats.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('');
+// Menú por grupos: 'all', 'g:<grupo>' o la categoría exacta guardada en la promoción.
+const GROUPS = window.CZ.GROUPS, ICO = window.CZ.ICON;
+const grp = c => c && c.startsWith('g:') ? GROUPS.find(g => g[0] === c.slice(2)) || null : null;
+const curGroup = () => cat === 'all' ? null : grp(cat) || window.CZ.groupOf(cat);
+const inCat = (d, c = cat) => c === 'all' || (grp(c) ? grp(c)[3].includes(d.category) : d.category === c);
+const label = c => c === 'all' ? 'Todas' : grp(c) ? grp(c)[1] : catName(c);
+const icoOf = c => ICO[grp(c) ? grp(c)[2] : c] || ICO.otros;
+const normCat = c => { if (c === 'all' || grp(c)) return c; if (!CATS.some(x => x[0] === c)) return 'all'; const g = window.CZ.groupOf(c); return g[3].length === 1 ? 'g:' + g[0] : c; };
+$('scat').innerHTML = '<option value="all">Todas</option>' + GROUPS.map(g => g[3].length === 1 ? '<option value="g:' + g[0] + '">' + g[1] + '</option>' : '<optgroup label="' + g[1] + '"><option value="g:' + g[0] + '">Todo en ' + g[1] + '</option>' + g[3].map(k => '<option value="' + k + '">' + catName(k) + '</option>').join('') + '</optgroup>').join('');
 const toStore = () => { if (location.hash === '#enviar') history.pushState(null, '', location.pathname); route(); };
 const setCat = (c, quiet) => {
+  c = normCat(c);
   const changed = c !== cat; cat = c; $('scat').value = c;
-  for (const x of $('chips').children) x.setAttribute('aria-pressed', x.dataset.c === c);
   toStore(); render();
   if (!quiet && changed) {
-    const a = $('chips').querySelector('[aria-pressed=true]'); if (a) a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    for (const row of [$('chips'), $('subchips')]) { const a = row.querySelector('[aria-pressed=true]'); if (a) centerIn(row, a); }
     scrollTo({ top: 0, behavior: 'smooth' });
   }
 };
@@ -92,12 +99,50 @@ const passes = d => {
   return true;
 };
 // Solo las categorías que tienen promociones (y la elegida), de la más usada a la menos.
-const chipIco = k => k === 'all' ? '<span class="ci">🏷️</span>' : '<span class="ci">' + (window.CZ.ICON[k] || window.CZ.ICON.otros) + '</span>';
+const chipIco = k => k === 'all' ? '<span class="ci">🏷️</span>' : '<span class="ci">' + icoOf(k) + '</span>';
+const centerIn = (row, el) => row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
 function renderChips() {
-  const box = $('chips');
-  if (!box.dataset.k) { box.dataset.k = '1'; box.innerHTML = [['all', 'Todas']].concat(CATS).map(c => '<button class="chip" type="button" data-c="' + c[0] + '" aria-pressed="' + (c[0] === cat) + '">' + chipIco(c[0]) + c[1] + '</button>').join(''); }
-  for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat);
+  const box = $('chips'), G = curGroup(), L = deals.filter(live);
+  if (!box.dataset.k) { box.dataset.k = '1'; box.innerHTML = '<button class="chip" type="button" data-c="all">' + chipIco('all') + 'Todas</button>' + GROUPS.map(g => '<button class="chip" type="button" data-c="g:' + g[0] + '">' + chipIco('g:' + g[0]) + g[1] + (g[3].length > 1 ? '<i class="caret" aria-hidden="true"></i>' : '') + '</button>').join(''); }
+  for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat || (!!G && x.dataset.c === 'g:' + G[0]));
+  // Segunda fila: las subcategorías del grupo elegido, con cuántas promociones tiene cada una.
+  const row = $('subrow'), sub = $('subchips');
+  if (!G || G[3].length < 2) { row.hidden = true; sub.dataset.k = ''; return; }
+  const n = k => L.filter(d => d.category === k).length;
+  const sig = G[0] + ':' + G[3].map(n).join(',');
+  if (sub.dataset.k !== sig) {
+    sub.dataset.k = sig; sub.scrollLeft = 0;
+    sub.innerHTML = '<button class="chip" type="button" data-c="g:' + G[0] + '">Todo en ' + G[1] + '<small>' + G[3].reduce((a, k) => a + n(k), 0) + '</small></button>' + G[3].map(k => { const c = n(k); return '<button class="chip' + (c ? '' : ' none') + '" type="button" data-c="' + k + '">' + chipIco(k) + catName(k) + '<small>' + c + '</small></button>'; }).join('');
+  }
+  for (const x of sub.children) x.setAttribute('aria-pressed', x.dataset.c === cat);
+  row.hidden = false;
 }
+// Flechas, arrastre con el mouse y rueda para mover las filas del menú en computador.
+function scroller(chips) {
+  const nav = chips.parentElement, l = nav.querySelector('.nar.l'), r = nav.querySelector('.nar.r');
+  const upd = () => { const m = chips.scrollWidth - chips.clientWidth; l.hidden = chips.scrollLeft < 4; r.hidden = m - chips.scrollLeft < 4; };
+  l.addEventListener('click', () => chips.scrollBy({ left: -chips.clientWidth * .7, behavior: 'smooth' }));
+  r.addEventListener('click', () => chips.scrollBy({ left: chips.clientWidth * .7, behavior: 'smooth' }));
+  chips.addEventListener('scroll', upd, { passive: true });
+  addEventListener('resize', upd);
+  if (window.ResizeObserver) new ResizeObserver(upd).observe(chips);
+  new MutationObserver(upd).observe(chips, { childList: true });
+  chips.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || chips.scrollWidth <= chips.clientWidth) return;
+    e.preventDefault(); chips.scrollLeft += e.deltaY;
+  }, { passive: false });
+  let sx = 0, sl = 0, down = false, moved = false;
+  chips.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; down = true; moved = false; sx = e.clientX; sl = chips.scrollLeft; });
+  addEventListener('pointermove', e => {
+    if (!down) return; const dx = e.clientX - sx;
+    if (!moved && Math.abs(dx) > 6) { moved = true; chips.classList.add('drag'); }
+    if (moved) chips.scrollLeft = sl - dx;
+  });
+  addEventListener('pointerup', () => { if (!down) return; down = false; chips.classList.remove('drag'); if (moved) setTimeout(() => { moved = false; }, 0); });
+  chips.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  upd();
+}
+scroller($('chips')); scroller($('subchips'));
 function renderFilters() {
   const L = deals.filter(live);
   renderChips();
@@ -110,7 +155,11 @@ function renderFilters() {
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
-    sec('🗂️ Categorías', [['all', 'Todas']].concat(CATS).map(c => { const n = c[0] === 'all' ? L.length : count(d => d.category === c[0]); return n || c[0] === cat || c[0] === 'all' ? opt('cat', c[0], c[1], n, cat === c[0]) : ''; }).join('') + (CATS.some(c => !count(d => d.category === c[0])) ? '<small class="fnote">Las categorías sin promociones están arriba, en el menú.</small>' : '')) +
+    sec('🗂️ Categorías', opt('cat', 'all', 'Todas', L.length, cat === 'all') + GROUPS.map(g => {
+      const gk = 'g:' + g[0], n = count(d => inCat(d, gk)), open = curGroup() === g;
+      if (!n && !open) return '';
+      return opt('cat', gk, g[1], n, cat === gk) + (open && g[3].length > 1 ? '<div class="fsub">' + g[3].map(k => { const m = count(d => d.category === k); return m || k === cat ? opt('cat', k, catName(k), m, cat === k) : ''; }).join('') + '</div>' : '');
+    }).join('') + (GROUPS.some(g => !count(d => inCat(d, 'g:' + g[0]))) ? '<small class="fnote">Las categorías sin promociones están arriba, en el menú.</small>' : '')) +
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
@@ -130,6 +179,7 @@ const setHdr = () => document.documentElement.style.setProperty('--hdr', documen
 setHdr(); addEventListener('resize', setHdr);
 $('ftoggle').addEventListener('click', () => { const o = $('filters').classList.toggle('open'); $('ftoggle').setAttribute('aria-expanded', o); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
+$('subchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
 $('scat').addEventListener('change', e => setCat(e.target.value));
 $('q').addEventListener('input', () => { toStore(); render(); });
 $('sort').addEventListener('change', render);
@@ -252,12 +302,13 @@ function catHead(n) {
   if (!h) { h = document.createElement('div'); h.id = 'cathead'; h.className = 'cathead'; document.querySelector('.shop-main').prepend(h); }
   if (cat === 'all') { h.hidden = true; return; }
   h.hidden = false;
-  h.innerHTML = '<span class="ch-ico">' + (window.CZ.ICON[cat] || window.CZ.ICON.otros) + '</span><div><small>Categoría</small><h2>' + esc(catName(cat)) + '</h2><span>' + (n === 1 ? '1 promoción' : n + ' promociones') + '</span></div><button type="button" class="btn alt" data-allcats>← Todas las ofertas</button>';
+  const G = curGroup(), top = grp(cat) || G[3].length === 1;
+  h.innerHTML = '<span class="ch-ico">' + icoOf(cat) + '</span><div><small>' + (top ? 'Categoría' : '<button type="button" class="ch-up" data-c="g:' + G[0] + '">' + esc(G[1]) + '</button> ›') + '</small><h2>' + esc(label(cat)) + '</h2><span>' + (n === 1 ? '1 promoción' : n + ' promociones') + '</span></div><button type="button" class="btn alt" data-allcats>← Todas las ofertas</button>';
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-allcats]')) setCat('all'); });
+document.addEventListener('click', e => { if (e.target.closest('[data-allcats]')) setCat('all'); const u = e.target.closest('.ch-up'); if (u) setCat(u.dataset.c); });
 function render() {
   const q = $('q').value.trim().toLowerCase();
-  const v = deals.filter(d => live(d) && (cat === 'all' || d.category === cat) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
+  const v = deals.filter(d => live(d) && inCat(d) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
   const s = $('sort').value;
   v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : s === 'top' ? (a, b) => score(b) - score(a) : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
   $('count').textContent = v.length === 1 ? '1 promoción' : v.length + ' promociones';
@@ -265,8 +316,8 @@ function render() {
   catHead(v.length);
   renderFilters();
   const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
-  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : cat !== 'all' && !deals.some(d => live(d) && d.category === cat)
-    ? '<div class="empty catempty"><span class="ce-ico">' + (window.CZ.ICON[cat] || window.CZ.ICON.otros) + '</span><b>Todavía no hay promociones de ' + esc(catName(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
+  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
+    ? '<div class="empty catempty"><span class="ce-ico">' + icoOf(cat) + '</span><b>Todavía no hay promociones de ' + esc(label(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
     : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
   renderRecent();
 }

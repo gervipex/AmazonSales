@@ -21,6 +21,18 @@
     ['libros', 'Libros'], ['oficina', 'Oficina y papelería'], ['auto', 'Automotriz'], ['viajes', 'Viajes y maletas'],
     ['otros', 'Otros']
   ];
+  // Grupos del menú de la tienda: las promociones guardan la categoría de siempre, el grupo solo las junta.
+  const GROUPS = [
+    ['tecno', 'Tecnología', 'tec', ['tec', 'cel', 'compu', 'audio', 'gamer']],
+    ['bcuid', 'Belleza y cuidado', 'belleza', ['belleza', 'maquillaje', 'facial', 'capilar', 'manos', 'personal', 'perfumes']],
+    ['casa', 'Hogar', 'hogar', ['hogar', 'electro', 'herram', 'jardin']],
+    ['vestir', 'Moda', 'moda', ['moda', 'bolsos', 'joyas']],
+    ['vida', 'Salud y deporte', 'salud', ['salud', 'dep']],
+    ['peques', 'Bebés y juguetes', 'jug', ['bebes', 'jug']],
+    ['pets', 'Mascotas', 'mascotas', ['mascotas']],
+    ['mas', 'Más', 'otros', ['libros', 'oficina', 'auto', 'viajes', 'otros']]
+  ];
+  const groupOf = k => GROUPS.find(g => g[3].includes(k)) || GROUPS[GROUPS.length - 1];
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
   const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis con Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
   const shipTxt = k => ({ prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
@@ -292,5 +304,5 @@
   let autoT;
   document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-link$/); if (m) { clearTimeout(autoT); autoT = setTimeout(() => autofill(m[1]), 500); } });
 
-  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
+  window.CZ = { db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
 })();

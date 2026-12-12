@@ -662,3 +662,27 @@ body.catmode #v-pub.lift{margin-top:18px}
 @keyframes mup{from{opacity:0;transform:translateY(12px)}}
 @keyframes mpop{0%{transform:scale(0)}70%{transform:scale(1.1)}}
 @media(max-width:600px){.cathead{flex-wrap:wrap}.cathead .btn.alt{width:100%}}
+/* Menú de categorías por grupos, con flechas y segunda fila */
+.navrow{position:relative;display:flex;align-items:center}
+.navrow .chips{flex:1;min-width:0;cursor:grab;user-select:none;-webkit-user-select:none}
+.navrow .chips.drag{cursor:grabbing;scroll-behavior:auto}.navrow .chips.drag .chip{pointer-events:none}
+.nar{position:absolute;top:50%;translate:0 -50%;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--band);font:700 22px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 4px 14px #0005;cursor:pointer;transition:transform .15s}
+.nar:hover{transform:scale(1.1)}
+.nar.l{left:max(calc(2.5vw - 18px),2px)}.nar.r{right:max(calc(2.5vw - 18px),2px)}
+.nar[hidden]{display:none}
+.navrow:has(.nar.l:not([hidden])) .chips{-webkit-mask:linear-gradient(90deg,transparent 0,#000 48px);mask:linear-gradient(90deg,transparent 0,#000 48px)}
+.navrow:has(.nar.r:not([hidden])) .chips{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.navrow:has(.nar.l:not([hidden])):has(.nar.r:not([hidden])) .chips{-webkit-mask:linear-gradient(90deg,transparent 0,#000 48px,#000 calc(100% - 48px),transparent);mask:linear-gradient(90deg,transparent 0,#000 48px,#000 calc(100% - 48px),transparent)}
+.chip .caret{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:0 -2px;margin-left:2px;opacity:.7;transition:rotate .2s}
+.chip[aria-pressed=true] .caret{rotate:225deg;translate:0 2px}
+.subrow{background:color-mix(in srgb,var(--band2) 75%,#000);border-top:1px solid #ffffff14;animation:subin .25s ease both}
+.subrow[hidden]{display:none}
+@keyframes subin{from{opacity:0;transform:translateY(-6px)}}
+.chips.sc .chip{min-height:38px;font-size:14px;padding:6px 10px;border-radius:999px;border-color:#ffffff26}
+.chips.sc .chip small{font-size:11px;font-weight:700;background:#ffffff22;border-radius:999px;padding:1px 7px}
+.chips.sc .chip[aria-pressed=true] small{background:color-mix(in srgb,var(--band) 12%,transparent)}
+.chips.sc .chip.none{opacity:.55}
+.fsub{margin:2px 0 6px 12px;padding-left:8px;border-left:2px solid var(--line)}
+.ch-up{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(hover:none),(max-width:600px){.nar{display:none!important}.navrow .chips{cursor:auto}}
+#chips .chip{padding:8px 9px}
