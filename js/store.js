@@ -77,14 +77,49 @@ let usingDefaults = true;
 const defaultFlyers = () => FLY.DEFAULTS.map((f, i) => i === 0 && settings.tagline ? { ...f, title: settings.tagline } : f);
 let flyers = defaultFlyers(), fi = 0, ftimer = null, fpaused = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Flyers automáticos con promociones reales: lo más nuevo, lo más votado y los mejores descuentos.
+let slides = [];
+function dealFlyers() {
+  const L = deals.filter(live); if (!L.length) return [];
+  const pub = d => d.published_at && /^\d{4}-/.test(d.published_at) ? new Date(d.published_at) : 0;
+  const week = Date.now() - 7 * 864e5;
+  let fresh = L.filter(d => pub(d) > week).sort((a, b) => pub(b) - pub(a));
+  if (!fresh.length) fresh = L.slice().sort((a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+  const top = L.filter(d => score(d) > 0).sort((a, b) => score(b) - score(a));
+  const off = L.filter(d => pct(d) >= 15).sort((a, b) => pct(b) - pct(a));
+  const out = [];
+  out.push({ deal: 1, theme: 'azul', kicker: '✨ Recién llegadas', title: 'Lo más nuevo', body: 'Las últimas promociones que publicamos.', cta: 'Ver todas', link: '#ofertas', items: fresh.slice(0, 3) });
+  if (top.length) out.push({ deal: 1, theme: 'rojo', kicker: '🔥 La comunidad las ama', title: 'Las más votadas', body: 'Con más me gusta, comentarios y códigos que funcionan.', cta: 'Ver populares', link: '#top', items: top.slice(0, 3) });
+  if (off.length) out.push({ deal: 1, theme: 'verde', kicker: '💸 Descuentazos', title: 'Los mejores descuentos', body: 'Las rebajas más grandes del momento.', cta: 'Ver por descuento', link: '#off', items: off.slice(0, 3) });
+  return out;
+}
+function mini(d) {
+  const p = pct(d), x = st(d.id);
+  return '<article class="mdeal" data-id="' + esc(d.id) + '">' +
+    '<div class="mpic">' + pic(d) + (p ? '<span class="off">-' + p + '%</span>' : '') + '</div>' +
+    '<div class="mbody"><button type="button" class="mt" data-act="com" title="Ver comentarios">' + esc(d.title) + '</button>' +
+    '<span class="mmeta">' + (settings.show_prices && d.price_now !== null && RATE !== undefined ? '<b>' + (RATE ? cop(d.price_now, RATE) + ' COP' : money(d.price_now)) + '</b> · ' : '') + (d.code ? 'Código <code>' + esc(d.code) + '</code>' : 'Sin código') + '</span>' +
+    '<div class="mact"><button type="button" class="mbtn like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || '') + '</span></button>' +
+    (d.code ? '<button type="button" class="mbtn" data-copy="' + esc(d.code) + '">Copiar</button>' : '') +
+    '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
+}
+function dealSlide(f, i) {
+  return '<div class="fly fdeal t-' + f.theme + '" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + '">' +
+    '<div class="ftxt"><span class="kick">' + esc(f.kicker) + '</span><h2>' + esc(f.title) + '</h2><p>' + esc(f.body) + '</p><a class="fbtn" href="' + f.link + '" data-flink="' + f.link + '">' + esc(f.cta) + ' →</a></div>' +
+    '<div class="mdeals">' + f.items.map(mini).join('') + '</div></div>';
+}
 function renderFlyers() {
-  $('ftrack').innerHTML = flyers.map((f, i) => FLY.slide(f, i)).join('');
-  $('fdots').innerHTML = flyers.length > 1 ? flyers.map((f, i) => '<button type="button" data-fi="' + i + '" aria-label="Ver destacado ' + (i + 1) + '"></button>').join('') : '';
-  $('fprev').hidden = $('fnext').hidden = flyers.length < 2;
-  goFly(Math.min(fi, flyers.length - 1));
+  const auto = dealFlyers();
+  slides = [];
+  const n = Math.max(flyers.length, auto.length);
+  for (let i = 0; i < n; i++) { if (flyers[i]) slides.push(flyers[i]); if (auto[i]) slides.push(auto[i]); }
+  $('ftrack').innerHTML = slides.map((f, i) => f.deal ? dealSlide(f, i) : FLY.slide(f, i)).join('');
+  $('fdots').innerHTML = slides.length > 1 ? slides.map((f, i) => '<button type="button" data-fi="' + i + '" aria-label="Ver destacado ' + (i + 1) + '"></button>').join('') : '';
+  $('fprev').hidden = $('fnext').hidden = slides.length < 2;
+  goFly(Math.min(fi, slides.length - 1));
 }
 function goFly(n) {
-  const len = flyers.length; if (!len) return;
+  const len = slides.length; if (!len) return;
   fi = (n + len) % len;
   $('ftrack').style.transform = 'translateX(' + (-fi * 100) + '%)';
   [...$('ftrack').children].forEach((el, i) => { el.toggleAttribute('inert', i !== fi); el.setAttribute('aria-hidden', i !== fi); });
@@ -93,7 +128,7 @@ function goFly(n) {
 }
 function restart() {
   clearInterval(ftimer);
-  if (!still && flyers.length > 1) ftimer = setInterval(() => { if (!fpaused && document.visibilityState === 'visible') goFly(fi + 1); }, 6000);
+  if (!still && slides.length > 1) ftimer = setInterval(() => { if (!fpaused && document.visibilityState === 'visible') goFly(fi + 1); }, 6000);
 }
 $('fprev').addEventListener('click', () => goFly(fi - 1));
 $('fnext').addEventListener('click', () => goFly(fi + 1));
@@ -114,7 +149,7 @@ $('ftrack').addEventListener('click', e => {
   const a = e.target.closest('[data-flink]'); if (!a) return;
   const l = a.dataset.flink; if (l === '#enviar') return;
   e.preventDefault();
-  if (l === '#top' || l === '#exp') { $('sort').value = l.slice(1); render(); }
+  if (l === '#top' || l === '#exp' || l === '#off') { $('sort').value = l.slice(1); if (cat !== 'all') setCat('all'); render(); }
   else if (l.startsWith('#cat-')) setCat(l.slice(5));
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 });
@@ -177,8 +212,8 @@ function renderRecent() {
 }
 
 // Botones de cada tarjeta: copiar, me gusta, funcionó, comentar, compartir e ir a la promoción.
-$('grid').addEventListener('click', async e => {
-  const art = e.target.closest('.deal'); if (!art) return;
+async function dealClick(e) {
+  const art = e.target.closest('.deal,.mdeal'); if (!art) return;
   const id = art.dataset.id, d = deals.find(x => x.id === id);
   if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => {}); return; }
   const b = e.target.closest('[data-copy],[data-act]'); if (!b) return;
@@ -187,15 +222,17 @@ $('grid').addEventListener('click', async e => {
   if (act === 'com') return openComments(id);
   if (act === 'share') return share(d);
   react(id, act, b);
-});
+}
+$('grid').addEventListener('click', dealClick);
+$('ftrack').addEventListener('click', dealClick);
 
 async function copyCode(b) {
-  const t = b.dataset.copy; let ok = false;
+  const t = b.dataset.copy, label = b.textContent; let ok = false;
   try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
     const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     try { ok = document.execCommand('copy'); } catch (x) {}
   }
-  if (ok) { b.textContent = '¡Copiado!'; toast('Código ' + t + ' copiado. Pégalo al pagar.'); setTimeout(() => b.textContent = 'Copiar código', 1800); }
+  if (ok) { b.textContent = '¡Copiado!'; toast('Código ' + t + ' copiado. Pégalo al pagar.'); setTimeout(() => b.textContent = label, 1800); }
   else toast('Mantén presionado el código para copiarlo');
 }
 
@@ -221,10 +258,11 @@ async function react(id, k, btn) {
 }
 
 function redraw(id, pop) {
-  const el = document.getElementById('p-' + id), d = deals.find(x => x.id === id); if (!el || !d) return;
-  const hot = el.querySelector('.flag.hot');
-  el.outerHTML = card(d, !!hot);
-  if (pop) { const l = document.querySelector('#p-' + CSS.escape(id) + ' .like'); if (l) { l.classList.add('pop'); burst(l); } }
+  const d = deals.find(x => x.id === id); if (!d) return;
+  const el = document.getElementById('p-' + id);
+  if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot'));
+  for (const m of document.querySelectorAll('.mdeal[data-id="' + CSS.escape(id) + '"]')) m.outerHTML = mini(d);
+  if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like')) { l.classList.add('pop'); burst(l); }
 }
 function burst(el) {
   for (let i = 0; i < 6; i++) {
@@ -316,7 +354,7 @@ async function loadRecent() {
 }
 
 async function load() {
-  if (!db) { RATE = await copRate(settings); render(); return focusHash(); }
+  if (!db) { RATE = await copRate(settings); render(); renderFlyers(); return focusHash(); }
   const [s, d] = await Promise.all([
     getSettings(),
     db.from('deals').select('id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at').eq('status', 'pub').order('published_at', { ascending: false }).limit(500)
@@ -327,7 +365,7 @@ async function load() {
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
-  render();
+  render(); renderFlyers();
   focusHash();
 }
 
