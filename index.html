@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261212a">
+<link rel="stylesheet" href="css/site.css?v=20261212b">
 </head>
 <body>
 <header>
@@ -28,21 +28,12 @@
 
 <section class="hero" id="hero">
  <div class="wrap">
-  <div>
-   <h1 id="hero-h">Ofertas revisadas a mano, con el código listo para copiar</h1>
-   <p>Abre la promoción con un clic. Si tiene código, cópialo y pégalo al pagar.</p>
+  <div class="flyers" id="flyers" role="region" aria-roledescription="carrusel" aria-label="Destacados">
+   <div class="ftrack" id="ftrack"></div>
+   <button type="button" class="farrow prev" id="fprev" aria-label="Anterior">‹</button>
+   <button type="button" class="farrow next" id="fnext" aria-label="Siguiente">›</button>
+   <div class="fdots" id="fdots"></div>
   </div>
-  <svg viewBox="0 0 360 200" aria-hidden="true">
-   <ellipse cx="190" cy="186" rx="150" ry="10" fill="#0003"/>
-   <rect x="70" y="60" width="200" height="120" rx="12" fill="#f3eef8"/>
-   <rect x="70" y="60" width="200" height="120" rx="12" fill="none" stroke="#fff" stroke-width="2"/>
-   <path d="M70 100h200" stroke="#d9cfe5" stroke-width="2"/>
-   <rect x="160" y="60" width="22" height="120" fill="#e8293f"/>
-   <path d="M171 60c-30-36-62-20-44 0zM171 60c30-36 62-20 44 0z" fill="#ff5a6e"/>
-   <g transform="rotate(-12 270 70)"><path d="M228 40h70l22 22-22 22h-70z" fill="#ffe14d"/><circle cx="300" cy="62" r="6" fill="#33204a"/><text x="240" y="69" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="20" fill="#241534">-30%</text></g>
-   <rect x="40" y="120" width="70" height="38" rx="8" fill="#fff" stroke="#e8293f" stroke-width="2" stroke-dasharray="6 4"/>
-   <text x="52" y="145" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="15" fill="#241534">CÓDIGO</text>
-  </svg>
  </div>
 </section>
 
@@ -104,9 +95,10 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261212a"></script>
+<script src="js/config.js?v=20261212b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/common.js?v=20261212a"></script>
-<script src="js/store.js?v=20261212a"></script>
+<script src="js/common.js?v=20261212b"></script>
+<script src="js/flyers.js?v=20261212b"></script>
+<script src="js/store.js?v=20261212b"></script>
 </body>
 </html>

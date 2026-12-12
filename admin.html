@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 6h14l12 12-12 12L4 16z' fill='%23e8293f'/%3E%3Ccircle cx='11' cy='12' r='3' fill='%23241534'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261212a">
+<link rel="stylesheet" href="css/site.css?v=20261212b">
 </head>
 <body>
 
@@ -63,6 +63,32 @@
    <div class="cardx" style="display:grid;gap:14px">
     <div class="tools"><input id="pq" type="search" placeholder="Buscar por título o código" aria-label="Buscar"><select id="pst" aria-label="Estado"><option value="all">Todos los estados</option><option value="pub">Publicadas</option><option value="pend">Por revisar</option><option value="rej">Rechazadas</option><option value="exp">Vencidas</option></select></div>
     <div class="list" id="pro-list"></div>
+   </div>
+  </div>
+
+  <div id="s-fly" class="sec">
+   <div class="cols">
+    <div class="cardx" style="display:grid;gap:12px;align-content:start">
+     <h2>Flyers de la portada <button class="btn alt" type="button" id="fly-new" style="min-height:38px">Nuevo flyer</button></h2>
+     <p class="meta" id="fly-note"></p>
+     <div class="list" id="fly-list"></div>
+    </div>
+    <form class="cardx" id="ff" novalidate style="display:grid;gap:12px;align-content:start">
+     <h2 id="ff-h">Nuevo flyer</h2>
+     <div class="fprev" id="ff-prev"></div>
+     <label>Etiqueta pequeña <small>opcional, ej. Solo hoy</small><input id="ff-kick" maxlength="40"></label>
+     <label>Título<input id="ff-title" maxlength="90" required></label>
+     <label>Texto <small>opcional</small><textarea id="ff-body" maxlength="180"></textarea></label>
+     <div class="row"><label>Texto del botón<input id="ff-cta" maxlength="30" value="Ver ofertas"></label>
+     <label>El botón lleva a<select id="ff-dest"></select></label></div>
+     <label id="ff-url-l" hidden>Link <small>debe empezar por https://</small><input id="ff-url" type="url" placeholder="https://..."></label>
+     <div class="row"><label>Color<select id="ff-theme"></select></label><label>Ilustración<select id="ff-art"></select></label></div>
+     <label>Imagen propia <small>opcional, reemplaza la ilustración</small><input id="ff-img" type="file" accept="image/*"></label>
+     <label class="sw" id="ff-rmimg-l" hidden>Quitar la imagen propia<input type="checkbox" id="ff-rmimg"></label>
+     <label class="sw">Mostrar en la página<input type="checkbox" id="ff-active" checked></label>
+     <p class="err" id="ff-err" role="alert"></p>
+     <div class="acts"><button class="btn" type="submit" id="ff-save">Guardar flyer</button><button class="btn alt" type="button" id="ff-cancel">Cancelar</button></div>
+    </form>
    </div>
   </div>
 
@@ -157,9 +183,10 @@
 <dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261212a"></script>
+<script src="js/config.js?v=20261212b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/common.js?v=20261212a"></script>
-<script src="js/admin.js?v=20261212a"></script>
+<script src="js/common.js?v=20261212b"></script>
+<script src="js/flyers.js?v=20261212b"></script>
+<script src="js/admin.js?v=20261212b"></script>
 </body>
 </html>

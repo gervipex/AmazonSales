@@ -5,7 +5,7 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
-let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, sec = 'res', undo = null, editing = null, booted = false;
+let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 
 if (!ready) { $('boot').hidden = true; $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
 
@@ -103,7 +103,9 @@ async function loadAll() {
     db.from('comments').select('id,deal_id,name,body,hidden,created_at').order('created_at', { ascending: false }).limit(300),
     db.rpc('deal_stats')
   ]).catch(e => [{ error: e }, { error: e }]);
-  const [[d, a, s, p, i], [c, st]] = await Promise.all([Promise.all(q), soc]);
+  const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
+  const [[d, a, s, p, i], [c, st], fl] = await Promise.all([Promise.all(q), soc, flq]);
+  flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
   dstats = {}; for (const r of (st.data || [])) dstats[r.deal_id] = r;
@@ -118,8 +120,8 @@ let reloadT;
 const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); }, 600); };
 
 /* ---------- Navegación ---------- */
-const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
+const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Flyers', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
 function go(s) {
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
@@ -142,6 +144,7 @@ function boot() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, reloadSoon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, reloadSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, reloadSoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'flyers' }, reloadSoon)
       .subscribe();
   }
 }
@@ -222,6 +225,7 @@ function renderAdmin() {
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? pend.map(d => item(d)).join('') : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); $('pro-list').innerHTML = v.length ? v.map(d => item(d, 1)).join('') : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;
     const v = comments.filter(c => f === 'all' || (f === 'hid' ? c.hidden : !c.hidden));
@@ -404,6 +408,83 @@ if (db) {
     if (/type=recovery/.test(location.hash)) return setMode('recover');
     if (data.session) await afterSignIn();
     else setMode(location.hash === '#crear' ? 'up' : 'in');
+  });
+}
+
+/* ---------- Flyers ---------- */
+{
+  const F = window.FLY;
+  const DEST = [['#ofertas', 'Todas las ofertas'], ['#top', 'Las más populares'], ['#exp', 'Las que vencen pronto'], ['#enviar', 'Enviar promoción']].concat(window.CZ.CATS.map(c => ['#cat-' + c[0], 'Categoría: ' + c[1]])).concat([['url', 'Otro link (https://...)'], ['', 'Sin botón']]);
+  $('ff-dest').innerHTML = DEST.map(d => '<option value="' + d[0] + '">' + d[1] + '</option>').join('');
+  $('ff-theme').innerHTML = F.THEMES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
+  $('ff-art').innerHTML = F.ARTS.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
+  let fEdit = null, fImg = '';
+  const formVal = () => {
+    const dest = $('ff-dest').value;
+    return { kicker: $('ff-kick').value.trim(), title: $('ff-title').value.trim(), body: $('ff-body').value.trim(), cta: $('ff-cta').value.trim(),
+      link: dest === 'url' ? $('ff-url').value.trim() : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
+  };
+  const preview = () => {
+    $('ff-url-l').hidden = $('ff-dest').value !== 'url';
+    const v = formVal(); v.image_url = $('ff-rmimg').checked ? '' : fImg;
+    if (!v.title) v.title = 'Título del flyer';
+    $('ff-prev').innerHTML = F.slide(v, 1, 'h3');
+  };
+  const fill = f => {
+    fEdit = f ? f.id : null; fImg = (f && f.image_url) || '';
+    $('ff-h').textContent = f ? 'Editar flyer' : 'Nuevo flyer';
+    $('ff-kick').value = f ? f.kicker : ''; $('ff-title').value = f ? f.title : ''; $('ff-body').value = f ? f.body : ''; $('ff-cta').value = f ? f.cta : 'Ver ofertas';
+    const l = f ? f.link : '#ofertas', known = DEST.some(d => d[0] === l && d[0] !== 'url');
+    $('ff-dest').value = known ? l : 'url'; $('ff-url').value = known ? '' : l;
+    $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
+    $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
+    preview();
+  };
+  $('ff').addEventListener('input', preview); $('ff').addEventListener('change', preview);
+  $('fly-new').addEventListener('click', () => { fill(null); $('ff-title').focus(); });
+  $('ff-cancel').addEventListener('click', () => fill(null));
+  $('ff').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!flyOk) return ($('ff-err').textContent = 'Primero corre supabase/flyers.sql en Supabase › SQL Editor.');
+    const v = formVal();
+    if (v.title.length < 2) return ($('ff-err').textContent = 'Escribe el título.');
+    if ($('ff-dest').value === 'url' && !/^https:\/\/\S+\.\S+/i.test(v.link)) return ($('ff-err').textContent = 'El link debe empezar por https://');
+    $('ff-save').disabled = true;
+    try {
+      const file = $('ff-img').files[0];
+      v.image_url = file ? await uploadImage(file) : ($('ff-rmimg').checked ? '' : fImg);
+      if (!fEdit) v.position = flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0;
+      const r = fEdit ? await db.from('flyers').update(v).eq('id', fEdit) : await db.from('flyers').insert(v);
+      if (r.error) { $('ff-err').textContent = humanError(r.error); return; }
+      db.rpc('log_action', { msg: (fEdit ? 'Editó el flyer “' : 'Creó el flyer “') + v.title + '”' });
+      toast(fEdit ? 'Flyer actualizado' : 'Flyer creado'); fill(null); await loadAll(); renderAdmin();
+    } catch (er) { $('ff-err').textContent = humanError(er); }
+    finally { $('ff-save').disabled = false; }
+  });
+  window.renderFlyAdmin = () => {
+    if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los flyers desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los flyers de ejemplo.'; $('fly-list').innerHTML = ''; return; }
+    const on = flys.filter(f => f.active).length;
+    $('fly-note').textContent = on ? on + (on === 1 ? ' flyer visible' : ' flyers visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay flyers visibles, así que la página muestra los 6 de ejemplo.';
+    $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => '<div class="item fitem' + (f.active ? '' : ' off') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (F.ART[f.art] || '') + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
+      '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
+      '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
+      (flys.length ? '' : '<div class="empty">Aún no tienes flyers propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>');
+    if (!$('ff-prev').innerHTML) fill(null);
+  };
+  $('fly-list').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'fly-seed') { await run(db.from('flyers').insert(F.DEFAULTS.map((f, i) => ({ ...f, position: i }))), 'Listo: ahora puedes editarlos'); return; }
+    if (b.dataset.fed) { fill(flys.find(f => f.id === b.dataset.fed)); $('ff').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (b.dataset.ftog) { const f = flys.find(x => x.id === b.dataset.ftog); await run(db.from('flyers').update({ active: !f.active }).eq('id', f.id), f.active ? 'Flyer oculto' : 'Flyer visible'); return; }
+    if (b.dataset.fdel) { const f = flys.find(x => x.id === b.dataset.fdel); if (await confirmBox('¿Borrar el flyer “' + f.title + '”?', 'Deja de verse en la página.')) { await run(db.from('flyers').delete().eq('id', f.id), 'Flyer borrado'); if (fEdit === f.id) fill(null); } return; }
+    const up = b.dataset.fup, dn = b.dataset.fdown;
+    if (up !== undefined || dn !== undefined) {
+      const i = +(up ?? dn), j = up !== undefined ? i - 1 : i + 1; if (j < 0 || j >= flys.length) return;
+      const order = flys.slice(); [order[i], order[j]] = [order[j], order[i]];
+      const res = await Promise.all(order.map((f, k) => f.position === k ? null : db.from('flyers').update({ position: k }).eq('id', f.id)).filter(Boolean));
+      const bad = res.find(r => r.error); if (bad) toast(humanError(bad.error));
+      await loadAll(); renderAdmin();
+    }
   });
 }
 }

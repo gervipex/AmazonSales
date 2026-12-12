@@ -67,9 +67,65 @@ $('sort').addEventListener('change', render);
 
 function applySettings() {
   for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site;
-  if (settings.tagline) $('hero-h').textContent = settings.tagline;
+  if (usingDefaults) { flyers = defaultFlyers(); renderFlyers(); }
   document.title = settings.site;
 }
+
+// ---------- Flyers de la portada ----------
+const FLY = window.FLY;
+let usingDefaults = true;
+const defaultFlyers = () => FLY.DEFAULTS.map((f, i) => i === 0 && settings.tagline ? { ...f, title: settings.tagline } : f);
+let flyers = defaultFlyers(), fi = 0, ftimer = null, fpaused = false;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function renderFlyers() {
+  $('ftrack').innerHTML = flyers.map((f, i) => FLY.slide(f, i)).join('');
+  $('fdots').innerHTML = flyers.length > 1 ? flyers.map((f, i) => '<button type="button" data-fi="' + i + '" aria-label="Ver destacado ' + (i + 1) + '"></button>').join('') : '';
+  $('fprev').hidden = $('fnext').hidden = flyers.length < 2;
+  goFly(Math.min(fi, flyers.length - 1));
+}
+function goFly(n) {
+  const len = flyers.length; if (!len) return;
+  fi = (n + len) % len;
+  $('ftrack').style.transform = 'translateX(' + (-fi * 100) + '%)';
+  [...$('ftrack').children].forEach((el, i) => { el.toggleAttribute('inert', i !== fi); el.setAttribute('aria-hidden', i !== fi); });
+  [...$('fdots').children].forEach((d, i) => d.setAttribute('aria-current', i === fi));
+  restart();
+}
+function restart() {
+  clearInterval(ftimer);
+  if (!still && flyers.length > 1) ftimer = setInterval(() => { if (!fpaused && document.visibilityState === 'visible') goFly(fi + 1); }, 6000);
+}
+$('fprev').addEventListener('click', () => goFly(fi - 1));
+$('fnext').addEventListener('click', () => goFly(fi + 1));
+$('fdots').addEventListener('click', e => { const d = e.target.closest('[data-fi]'); if (d) goFly(+d.dataset.fi); });
+$('flyers').addEventListener('mouseenter', () => { fpaused = true; });
+$('flyers').addEventListener('mouseleave', () => { fpaused = false; });
+$('flyers').addEventListener('focusin', () => { fpaused = true; });
+$('flyers').addEventListener('focusout', () => { fpaused = false; });
+let tx = null, ty = null;
+$('flyers').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+$('flyers').addEventListener('touchend', e => {
+  if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goFly(fi + (dx < 0 ? 1 : -1));
+});
+$('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(fi - 1); if (e.key === 'ArrowRight') goFly(fi + 1); });
+// Botones de los flyers que llevan a una parte de la página.
+$('ftrack').addEventListener('click', e => {
+  const a = e.target.closest('[data-flink]'); if (!a) return;
+  const l = a.dataset.flink; if (l === '#enviar') return;
+  e.preventDefault();
+  if (l === '#top' || l === '#exp') { $('sort').value = l.slice(1); render(); }
+  else if (l.startsWith('#cat-')) setCat(l.slice(5));
+  $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
+});
+async function loadFlyers() {
+  if (!db) return;
+  const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(12);
+  usingDefaults = !!error || !data || !data.length;
+  flyers = usingDefaults ? defaultFlyers() : data;
+  renderFlyers();
+}
+renderFlyers();
 
 function render() {
   const q = $('q').value.trim().toLowerCase();
@@ -267,6 +323,7 @@ async function load() {
   ]);
   if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
   RATE = settings.show_prices ? await copRate(settings) : null;
+  loadFlyers();
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
   deals = d.data || [];
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
@@ -319,6 +376,7 @@ if (db) {
   let t;
   db.channel('tienda')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 800); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'flyers' }, () => loadFlyers())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { clearTimeout(t); t = setTimeout(async () => { await loadStats(); if (openId) await loadComments(); await loadRecent(); render(); }, 600); })
     .subscribe();
   // Los "me gusta" y votos de otras personas se actualizan cada minuto.
