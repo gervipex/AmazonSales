@@ -104,21 +104,34 @@ function mini(d) {
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + '</span>' + (p ? '<span class="mpct">' + p + '%</span>' : '') +
       '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
-function dealSlide(f, i) {
-  return '<div class="fly fdeal t-' + f.theme + '" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + '">' +
-    '<div class="ftxt"><span class="kick">' + esc(f.kicker) + '</span><h2>' + esc(f.title) + '</h2><p>' + esc(f.body) + '</p><a class="fbtn" href="' + f.link + '" data-flink="' + f.link + '">' + esc(f.cta) + ' →</a></div>' +
-    '<div class="mwrap"><button type="button" class="mnav prev" data-mnav="-1" aria-label="Ver anteriores">‹</button><div class="mstrip">' + f.items.map(mini).join('') + '</div><button type="button" class="mnav next" data-mnav="1" aria-label="Ver más">›</button></div></div>';
-}
 function renderFlyers() {
-  const auto = dealFlyers();
-  slides = [];
-  const n = Math.max(flyers.length, auto.length);
-  for (let i = 0; i < n; i++) { if (flyers[i]) slides.push(flyers[i]); if (auto[i]) slides.push(auto[i]); }
-  $('ftrack').innerHTML = slides.map((f, i) => f.deal ? dealSlide(f, i) : FLY.slide(f, i)).join('');
+  slides = flyers.slice();
+  $('ftrack').innerHTML = slides.map((f, i) => FLY.slide(f, i)).join('');
   $('fdots').innerHTML = slides.length > 1 ? slides.map((f, i) => '<button type="button" data-fi="' + i + '" aria-label="Ver destacado ' + (i + 1) + '"></button>').join('') : '';
   $('fprev').hidden = $('fnext').hidden = slides.length < 2;
   goFly(Math.min(fi, slides.length - 1));
+  renderRails();
 }
+// Tiras de productos debajo de los flyers: lo más nuevo, lo más votado y los mejores descuentos.
+let rails = [], ri = 0;
+function renderRails() {
+  rails = dealFlyers();
+  $('rails').hidden = !rails.length;
+  if (!rails.length) return;
+  ri = Math.min(ri, rails.length - 1);
+  const r = rails[ri];
+  $('rails').className = 'rails r-' + r.theme;
+  $('rtabs').innerHTML = rails.map((x, i) => '<button type="button" role="tab" data-ri="' + i + '" aria-selected="' + (i === ri) + '"' + (i === ri ? ' class="t-' + x.theme + '"' : '') + '>' + esc(x.kicker.split(' ')[0]) + ' ' + esc(x.title) + '</button>').join('');
+  $('rall').dataset.flink = r.link; $('rall').textContent = r.cta + ' →';
+  $('rstrip').innerHTML = r.items.map(mini).join('');
+}
+$('rtabs').addEventListener('click', e => { const t = e.target.closest('[data-ri]'); if (!t) return; ri = +t.dataset.ri; renderRails(); $('rstrip').scrollLeft = 0; });
+$('rails').addEventListener('click', e => {
+  const n = e.target.closest('[data-mnav]');
+  if (n) { const st = $('rstrip'); st.scrollBy({ left: +n.dataset.mnav * st.clientWidth * 0.9, behavior: still ? 'auto' : 'smooth' }); return; }
+  if (e.target.closest('#rall')) { const l = $('rall').dataset.flink; $('sort').value = l === '#top' ? 'top' : l === '#off' ? 'off' : 'new'; if (cat !== 'all') setCat('all'); render(); $('count').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); return; }
+  dealClick(e);
+});
 function goFly(n) {
   const len = slides.length; if (!len) return;
   fi = (n + len) % len;
@@ -140,7 +153,7 @@ $('flyers').addEventListener('focusin', () => { fpaused = true; });
 $('flyers').addEventListener('focusout', () => { fpaused = false; });
 let tx = null, ty = null;
 $('flyers').addEventListener('touchstart', e => { if (e.target.closest('.mstrip')) { tx = null; fpaused = true; return; } tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-$('ftrack').addEventListener('click', e => { const n = e.target.closest('[data-mnav]'); if (!n) return; const st = n.parentElement.querySelector('.mstrip'); st.scrollBy({ left: +n.dataset.mnav * st.clientWidth * 0.9, behavior: still ? 'auto' : 'smooth' }); });
+
 $('flyers').addEventListener('touchend', e => {
   if (tx === null) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goFly(fi + (dx < 0 ? 1 : -1));
@@ -229,7 +242,6 @@ async function dealClick(e) {
   react(id, act, b);
 }
 $('grid').addEventListener('click', dealClick);
-$('ftrack').addEventListener('click', dealClick);
 
 async function copyCode(b) {
   const t = b.dataset.copy, label = b.textContent; let ok = false;

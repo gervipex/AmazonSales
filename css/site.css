@@ -342,3 +342,19 @@ dialog::backdrop{background:#0008}
 .pd-social{margin:6px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 @media(max-width:760px){.pd{grid-template-columns:minmax(0,1fr)}.pd-pic{min-height:200px;aspect-ratio:16/10}.pd-info{padding:18px 18px 24px}.sheet-x{top:16px}}
 .pd-social .soc{white-space:nowrap;gap:5px}@media(max-width:760px){.pd-social .soc{font-size:12.5px}.pd-social .soc svg{width:17px;height:17px}}
+/* tiras de productos debajo de los flyers */
+.rails{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px 6px;margin-bottom:14px;box-shadow:0 8px 24px #24153418;overflow:hidden}
+.rails::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--rc,#1e6fd9)}
+.r-azul{--rc:linear-gradient(90deg,#0f2f6b,#1e6fd9)}.r-rojo{--rc:linear-gradient(90deg,#b3122e,#ff6a4d)}.r-verde{--rc:linear-gradient(90deg,#08513a,#0f9a63)}
+.rails-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 8px;flex-wrap:wrap}
+.rtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{flex:none;border:1px solid var(--line);background-color:var(--soft);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px}
+.rtabs button[aria-selected=true]{color:#fff;border-color:transparent}
+.rlink{border:0;background:none;color:var(--hot);font-weight:700;min-height:40px;padding:0 4px}
+.rails .mdeal{flex-basis:clamp(140px,10.5vw,170px);box-shadow:none;border:1px solid var(--line)}
+.rails .mdeal:hover{box-shadow:0 6px 18px #24153422}
+.rails .mpic{aspect-ratio:4/3.4}
+.rails .mnav{top:42%;border:1px solid var(--line)}
+.rails .mnav.prev{left:-4px}.rails .mnav.next{right:-4px}
+@media(max-width:760px){.rails{padding:10px 10px 4px}.rlink{display:none}.rails .mdeal{flex-basis:140px}}
