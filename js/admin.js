@@ -160,7 +160,7 @@ const copHint = async () => {
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
-const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; };
+const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -435,7 +435,7 @@ if (db) {
   };
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
-    const v = formVal(); v.image_url = $('ff-rmimg').checked ? '' : fImg;
+    const v = formVal(); const fu = $('ff-imgurl').value.trim(); v.image_url = $('ff-rmimg').checked ? '' : (/^https:\/\//i.test(fu) ? fu : fImg);
     if (!v.title) v.title = 'Título del flyer';
     $('ff-prev').innerHTML = F.slide(v, 1, 'h3');
   };
@@ -446,7 +446,7 @@ if (db) {
     const l = f ? f.link : '#ofertas', known = DEST.some(d => d[0] === l && d[0] !== 'url');
     $('ff-dest').value = known ? l : 'url'; $('ff-url').value = known ? '' : l;
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
-    $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
+    $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
     preview();
   };
   $('ff').addEventListener('input', preview); $('ff').addEventListener('change', preview);
@@ -461,7 +461,9 @@ if (db) {
     $('ff-save').disabled = true;
     try {
       const file = $('ff-img').files[0];
-      v.image_url = file ? await uploadImage(file) : ($('ff-rmimg').checked ? '' : fImg);
+      const fu = $('ff-imgurl').value.trim();
+      if (fu && !/^https:\/\/\S+$/i.test(fu)) { $('ff-err').textContent = 'El link de la imagen debe empezar por https://'; return; }
+      v.image_url = file ? await uploadImage(file) : ($('ff-rmimg').checked ? '' : (fu || fImg));
       if (!fEdit) v.position = flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0;
       const r = fEdit ? await db.from('flyers').update(v).eq('id', fEdit) : await db.from('flyers').insert(v);
       if (r.error) { $('ff-err').textContent = humanError(r.error); return; }

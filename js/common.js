@@ -60,7 +60,12 @@
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
     '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
-    (withImage ? '<label>Imagen <small>opcional, JPG o PNG</small><input id="' + p + '-img" type="file" accept="image/*"></label>' : '') + (extra || '') +
+    '<fieldset class="imgpick"><legend>Imagen <small>opcional</small></legend>' +
+      (withImage ? '<div class="imgtabs" role="tablist"><button type="button" role="tab" data-imgtab="url" aria-selected="true">Pegar link</button><button type="button" role="tab" data-imgtab="file" aria-selected="false">Subir archivo</button></div>' : '') +
+      '<div class="imgrow"><div class="imgprev" id="' + p + '-prev" aria-live="polite"><span>Sin imagen</span></div><div class="imgin">' +
+        '<label data-imgpane="url">Link de la imagen <small>clic derecho en la foto › "Copiar dirección de la imagen"</small><input id="' + p + '-imgurl" type="url" inputmode="url" placeholder="https://m.media-amazon.com/images/..."></label>' +
+        (withImage ? '<label data-imgpane="file" hidden>Archivo <small>JPG, PNG o WEBP</small><input id="' + p + '-img" type="file" accept="image/*"></label>' : '') +
+      '</div></div></fieldset>' + (extra || '') +
     '<p class="err" id="' + p + '-err" role="alert"></p><div class="acts"><button class="btn" type="submit" id="' + p + '-save">' + btn + '</button><button class="btn alt" type="button" id="' + p + '-cancel" hidden>Cancelar</button></div>';
 
   const readForm = p => {
@@ -68,6 +73,8 @@
     const title = $(p + '-title').value.trim(), link = $(p + '-link').value.trim();
     if (title.length < 3) { $(p + '-title').focus(); return err('Escribe el título del producto.'); }
     if (!/^https?:\/\/\S+\.\S+/i.test(link)) { $(p + '-link').focus(); return err('Pega un link completo que empiece por https://'); }
+    const iu = $(p + '-imgurl').value.trim();
+    if (iu && !/^https:\/\/\S+$/i.test(iu)) { $(p + '-imgurl').focus(); return err('El link de la imagen debe empezar por https://'); }
     const num = id => $(p + '-' + id).value === '' ? null : Number($(p + '-' + id).value);
     $(p + '-err').textContent = '';
     return {
@@ -78,6 +85,7 @@
       expires_on: $(p + '-exp').value || null,
       description: $(p + '-desc').value.trim(),
       shipping: $(p + '-ship').value,
+      image_url: (/^https:\/\/\S+$/i.test($(p + '-imgurl').value.trim()) ? $(p + '-imgurl').value.trim() : ''),
       store: $(p + '-store').value === 'Otra tienda' ? ($(p + '-store2').value.trim() || 'Otra tienda') : $(p + '-store').value
     };
   };
@@ -85,11 +93,30 @@
     const map = { title: 'title', link: 'link', code: 'code', was: 'price_was', now: 'price_now', cat: 'category', exp: 'expires_on', desc: 'description' };
     for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
     if ($(p + '-img')) $(p + '-img').value = '';
+    $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     $(p + '-ship').value = d.shipping || '';
     const s = d.store || 'Amazon', known = STORES.includes(s);
     $(p + '-store').value = known ? s : 'Otra tienda'; $(p + '-store2').value = known ? '' : s; $(p + '-store2-l').hidden = known;
   };
+  // Vista previa de la imagen (por link o por archivo).
+  const imgPreview = p => {
+    const box = $(p + '-prev'); if (!box) return;
+    const f = $(p + '-img') && $(p + '-img').files[0];
+    const u = f ? URL.createObjectURL(f) : $(p + '-imgurl').value.trim();
+    if (!u || (!f && !/^https:\/\//i.test(u))) { box.innerHTML = '<span>' + (u ? 'El link debe empezar por https://' : 'Sin imagen') + '</span>'; return; }
+    const im = new Image(); im.alt = 'Vista previa';
+    im.onerror = () => { box.innerHTML = '<span class="bad">No se pudo cargar esa imagen. Revisa el link.</span>'; };
+    im.src = u; box.innerHTML = ''; box.appendChild(im);
+  };
+  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-imgurl$/); if (m) imgPreview(m[1]); });
+  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-img$/); if (m) imgPreview(m[1]); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-imgtab]'); if (!t) return;
+    const fs = t.closest('.imgpick'), k = t.dataset.imgtab;
+    for (const b of fs.querySelectorAll('[data-imgtab]')) b.setAttribute('aria-selected', b === t);
+    for (const pn of fs.querySelectorAll('[data-imgpane]')) pn.hidden = pn.dataset.imgpane !== k;
+  });
   // Contador de caracteres de la descripción.
   document.addEventListener('input', e => { if (e.target.id && e.target.id.endsWith('-desc')) { const n = document.getElementById(e.target.id + '-n'); if (n) n.textContent = e.target.value.length + ' / 2000'; } });
   // Muestra el campo de nombre cuando eligen "Otra tienda".
@@ -140,5 +167,5 @@
   };
   const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
 
-  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop };
+  window.CZ = { db, ready, CATS, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop };
 })();

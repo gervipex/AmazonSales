@@ -163,7 +163,7 @@ begin
     new.status := case when (select require_review from public.settings where id = 1) then 'pend' else 'pub' end;
     new.created_by := null;
     new.reject_reason := '';
-    new.image_url := '';
+    if new.image_url !~* '^https://[^[:space:]]+$' then new.image_url := ''; end if; -- solo se acepta un link https de imagen
   elsif tg_op = 'INSERT' then
     new.created_by := auth.uid();
   end if;
