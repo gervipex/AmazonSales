@@ -289,11 +289,20 @@ $('com-list').addEventListener('click', async e => {
   }
 });
 
-$('ig-batch').addEventListener('click', () => window.IG && window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, {
-  shared: igShared, ok: igOk,
+const igMarks = {
   mark: async id => { igShared.add(id); if (!igOk) return; const r = await db.from('ig_shares').upsert({ deal_id: id, shared_at: new Date().toISOString() }); if (r.error) toast(humanError(r.error)); },
   unmark: async id => { igShared.delete(id); if (igOk) await db.from('ig_shares').delete().eq('deal_id', id); }
-}));
+};
+if (window.IG) window.IG.config(igMarks);
+// Las marcas que quedaron guardadas solo en este navegador pasan a la base de datos.
+let igMigrated = false;
+async function igMigrate() {
+  if (igMigrated || !igOk || !window.IG) return; igMigrated = true;
+  const ids = [...window.IG.localDone()].filter(id => !igShared.has(id) && deals.some(d => d.id === id));
+  if (!ids.length) return;
+  const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
+}
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk }, igMarks)); });
 const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();

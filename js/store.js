@@ -250,9 +250,11 @@ function priceHTML(d, p) {
     '<span class="usd" title="Convertido con 1 USD = ' + '$' + Math.round(RATE).toLocaleString('es-CO') + ' COP aprox.">≈ ' + money(d.price_now) + '</span></div>';
 }
 
+// "Nuevo" solo el mismo día de publicada, según la hora de Colombia.
+const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); } catch (e) { return new Date(t).toDateString(); } };
 function card(d, isHot) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = true;
-  const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && Date.now() - new Date(d.published_at) < 1728e5;
+  const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
     '<div class="pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +

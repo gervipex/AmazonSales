@@ -220,7 +220,7 @@
   async function shareCanvas(cv) {
     const copied = clip(theLink(deal));
     let b; try { b = ready || await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
-    await copied; return sendFile(b, fileName());
+    const id = deal.id; await copied; return sendFile(b, fileName(), () => markDone(id));
   }
   async function prepare(d, settings) {
     deal = CZ.withCode(d); sets = settings || {};
@@ -236,7 +236,7 @@
     const copied = clip(theLink(d));
     await prepare(d, settings); const cv = document.createElement('canvas'); draw(cv);
     let b; try { b = await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
-    await copied; return sendFile(b, fileName());
+    await copied; return sendFile(b, fileName(), () => markDone(d.id));
   }
 
   async function open(d, settings) {
@@ -266,7 +266,9 @@
       if (a === 'start') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); B.list = B.all.filter(d => ids.includes(d.id)); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
       if (a === 'share') bShare();
       if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
-      if (a === 'next') { if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
+      if (a === 'done1') { markDone(B.list[B.i].id); const ok = dl.querySelector('.igb-side'); toast('Marcada como ya subida ✓'); if (ok) b.remove(); }
+      if (a === 'markpick') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); if (!ids.length) return toast('Elige al menos una'); ids.forEach(markDone); toast(ids.length + (ids.length === 1 ? ' marcada' : ' marcadas') + ' como ya subidas ✓'); pickList(); }
+      if (a === 'next') { if (B.tapped === B.list[B.i].id) markDone(B.tapped); B.tapped = null; if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
       if (a === 'prev' && B.i > 0) { B.i--; step(); }
       if (a === 'pick') pickList();
       if (a === 'toggle') { B.showAll = !B.showAll; pickList(); }
@@ -281,7 +283,7 @@
     $('igb-body').innerHTML = '<p class="meta">' + (B.showAll ? 'Todas las promociones activas.' : 'Solo las que <b>todavía no has compartido</b>.') + ' Vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar todas</button><button type="button" class="btn alt" data-b="none">Ninguna</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
       (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(CZ.withCode(d)) ? '-' + CZ.pct(CZ.withCode(d)) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
-        '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button>'
+        '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button><button type="button" class="btn alt" data-b="markpick" style="width:100%">✓ Marcar las elegidas como ya subidas</button>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
   }
   async function step() {
@@ -291,7 +293,7 @@
       '<b class="igb-t">' + CZ.esc(d.title) + '</b>' + (done ? '<span class="igb-ok">✓ Ya la compartiste</span>' : '') +
       '<div class="igb-link"><small>Link de la oferta</small><code>' + CZ.esc(link) + '</code></div>' +
       '<button type="button" class="btn igb-big ig-share" data-b="share" id="igb-sh" disabled>Preparando…</button>' +
-      '<button type="button" class="btn alt" data-b="copy">🔗 Copiar link otra vez</button>' +
+      '<button type="button" class="btn alt" data-b="copy">🔗 Copiar link otra vez</button>' + (done ? '' : '<button type="button" class="linkbtn" data-b="done1">✓ Ya la subí, no mostrarla más</button>') +
       '<ol class="igb-how"><li>Toca <b>Compartir</b> y elige <b>Instagram → Historia</b>.</li><li>Toca el sticker de <b>Enlace</b> y pega (el link ya está copiado).</li><li>Publica y vuelve aquí para la siguiente.</li></ol>' +
       '<div class="igb-nav"><button type="button" class="btn alt" data-b="prev"' + (B.i ? '' : ' disabled') + '>◀ Anterior</button><button type="button" class="btn" data-b="next" id="igb-next">' + (B.i < n - 1 ? 'Siguiente ▶' : 'Terminar ✓') + '</button></div>' +
       '<button type="button" class="linkbtn" data-b="pick">Cambiar selección</button></div></div>';
@@ -305,7 +307,7 @@
   }
   async function bShare() {
     const d = B.list[B.i]; if (!B.blob) return;
-    const copied = clip(CZ.withTag(d.link, B.sets.affiliate_tag));
+    const copied = clip(CZ.withTag(d.link, B.sets.affiliate_tag)); B.tapped = d.id;
     await copied; await sendFile(B.blob, fileName(), () => { markDone(d.id); const nx = $('igb-next'); if (nx) nx.classList.add('pulse'); });
   }
   function finish() {
@@ -313,10 +315,11 @@
     $('igb-h').textContent = '¡Listo!';
     $('igb-body').innerHTML = '<div class="igb-end"><div style="font-size:64px">🎉</div><p>Compartiste <b>' + k + ' de ' + B.list.length + '</b> historias.</p><button type="button" class="btn igb-big" data-b="pick">Volver a la lista</button></div>';
   }
+  function config(opts) { B.opts = Object.assign({}, B.opts || {}, opts); }
   function batch(all, settings, opts) {
-    B.all = all || []; B.sets = settings || {}; B.opts = opts || null; B.showAll = false;
+    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); B.showAll = false;
     const dl = batchUI(); pickList(); if (!dl.open) dl.showModal();
   }
 
-  window.IG = { open, quick, caption, batch };
+  window.IG = { open, quick, caption, batch, config, localDone };
 })();
